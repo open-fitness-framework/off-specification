@@ -189,6 +189,8 @@ This chapter describes requirements and objects that are shared across fitness p
 
 Core objects use UTF-8 JSON and the case-sensitive field names and `enum` values in this document. `specVersion` is `0.3-draft` throughout. Duplicate member names, non-finite numbers, invalid Unicode and malformed values MUST be rejected. `requiredExtensions` is optional; it is omitted when no extensions are needed and, when present, MUST be a nonempty array without duplicate entries. Undeclared semantics MUST NOT affect evaluation. Definitions may require `details` fields, but these cannot introduce new core operators.
 
+Objects defined by this specification MUST NOT contain members other than those specified for them. Exceptions are members this specification declares as free JSON, such as `parameters`, `details` and a definition's `parameterSchema`, and members added by an extension that the object declares in `requiredExtensions`. An object with an undefined member is malformed. The report credential payload MUST NOT contain members other than those listed in [Section 6.1](#61-credential-structure).
+
 The compact JSON fields have the normative EARL and DQV interpretations in [Section 6.3](#63-earl-assertions-and-dqv-measurements). Core processing does not require JSON-LD expansion. The JSON representation uses the following prefixes:
 
 - `earl` denotes [`http://www.w3.org/ns/earl#`](http://www.w3.org/ns/earl#)
@@ -197,11 +199,11 @@ The compact JSON fields have the normative EARL and DQV interpretations in [Sect
 - `xsd` denotes [`http://www.w3.org/2001/XMLSchema#`](http://www.w3.org/2001/XMLSchema#)
 - `sdmx-attribute` denotes [`http://purl.org/linked-data/sdmx/2009/attribute#`](http://purl.org/linked-data/sdmx/2009/attribute#)
 
-All identifier fields described as URIs MUST contain absolute URIs. HTTPS is REQUIRED for report identifiers, issuer identifiers, key identifiers, evidence retrieval links, and status-list credential links in the baseline binding. IDs are compared as exact strings. Core processing MUST NOT apply case folding, percent-decoding equivalence, trailing-slash normalization, or inferred URL redirects to establish identity.
+All identifier fields described as URIs MUST contain absolute URIs. In this document, an absolute URI is an RFC 3986 `URI`, that is, a reference with a scheme; it MAY contain a fragment, and relative references are not allowed. HTTPS is REQUIRED for report identifiers, issuer identifiers, key identifiers, evidence retrieval links, and status-list credential links in the baseline binding. IDs are compared as exact strings. Core processing MUST NOT apply case folding, percent-decoding equivalence, trailing-slash normalization, or inferred URL redirects to establish identity.
 
 Local identifiers, such as requirement, record and evidence IDs, are unique within their containing object and match `[A-Za-z][A-Za-z0-9_-]*`.
 
-Parameter and assertion-details objects MUST contain only JSON values; any JSON numbers within them MUST be integers in the inclusive range from -9007199254740991 to 9007199254740991. Fractional or larger quantities MUST use definition-specified string representations. Parameter equality is equality of their RFC 8785 JSON Canonicalization Scheme representations. Object member order is insignificant; array order, strings, and explicit values remain significant. An omitted parameter and an explicitly supplied parameter are different unless the pinned definition specifies a normalization that both sides perform before publication. \[[3](#ref-3)\]
+Parameter and assertion-details objects MUST contain only JSON values; any JSON numbers within them MUST be integers in the inclusive range from -9007199254740991 to 9007199254740991, written in integer notation: they MUST match `-?(0|[1-9][0-9]*)` and MUST NOT be `-0`. Fractions, exponents and trailing fractional zeroes (`5.0`, `5e0`, `0.5e1`) are invalid even when their value is an integer. Fractional or larger quantities MUST use definition-specified string representations. Parameter equality is equality of their RFC 8785 JSON Canonicalization Scheme representations. Object member order is insignificant; array order, strings, and explicit values remain significant. An omitted parameter and an explicitly supplied parameter are different unless the pinned definition specifies a normalization that both sides perform before publication. \[[3](#ref-3)\]
 
 ### 4.2 Values and timestamps
 
@@ -213,13 +215,15 @@ A typed value is a JSON object with `type`, `value` and, for `decimal` and `inte
 | `decimal` | Decimal string plus absolute `unit` URI; `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. |
 | `integer` | Integer string plus absolute `unit` URI; `eq`, `ne`, `lt`, `lte`, `gt`, `gte`. |
 | `string`  | JSON string; `eq` and `ne` using exact string equality.           |
-| `iri`     | Absolute URI string; `eq` and `ne` using exact string equality.   |
+| `iri`     | Absolute URI string (RFC 3986, see [Section 4.1](#41-json-representation)); `eq` and `ne` using exact string equality. |
+
+Despite its name, an `iri` value is an absolute URI as defined in [Section 4.1](#41-json-representation), not an RFC 3987 IRI: it contains only ASCII characters, and non-ASCII characters MUST be percent-encoded (or, in host names, IDNA-encoded) before publication. No IRI-to-URI mapping or other normalization is applied before comparison.
 
 Decimal strings use `-?(0|[1-9][0-9]*)(\.[0-9]+)?`; integer strings use `0|-?[1-9][0-9]*`. Negative zero, leading plus signs, exponent notation, whitespace, NaN, and infinity are invalid. Trailing fractional zeroes are allowed and have no numerical effect. Comparisons MUST use exact decimal or integer arithmetic, with no binary floating-point tolerance and no display rounding. Types and units MUST match; the core does not perform unit conversion or integer-to-decimal coercion.
 
 Unit URIs SHOULD be taken from the QUDT unit vocabulary \[[18](#ref-18)\], for example `http://qudt.org/vocab/unit/M` for metres, `http://qudt.org/vocab/unit/YR` for years, `http://qudt.org/vocab/unit/NUM` for counts and `http://qudt.org/vocab/unit/UNITLESS` for ratios. Other absolute unit URIs MAY be used when QUDT has no suitable unit. A shared vocabulary helps profiles and reports agree on units; it does not relax exact unit identity.
 
-All timestamps MUST use valid UTC calendar timestamps in the form `YYYY-MM-DDTHH:MM:SSZ`, with seconds 00 through 59 and no fractional seconds. Durations are nonnegative integral seconds. The evaluation instant is an explicit input. There is no implicit clock-skew allowance. Missing, invalid, future, or inconsistent required times MUST be handled as specified in [Section 10](#10-deterministic-evaluation-procedure).
+All timestamps MUST use valid UTC calendar timestamps in the form `YYYY-MM-DDTHH:MM:SSZ`, with seconds 00 through 59 and no fractional seconds. Durations are nonnegative integral seconds, given as JSON numbers in integer notation (`0|[1-9][0-9]*`) up to 9007199254740991. The evaluation instant is an explicit input. There is no implicit clock-skew allowance. Missing, invalid, future, or inconsistent required times MUST be handled as specified in [Section 10](#10-deterministic-evaluation-procedure).
 
 ### 4.3 References and digests
 
