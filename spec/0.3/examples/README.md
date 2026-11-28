@@ -5,6 +5,7 @@ This folder holds the exact bytes of the worked examples of the OFF 0.3 draft, s
 | Folder | Example |
 |---|---|
 | [`appendix-a/`](appendix-a/) | [Appendix A](../open-fitness-framework-spec.md#appendix-a-worked-example-informative) of the specification: building heights for 3D city modelling |
+| [`inspire-road-network/`](inspire-road-network/) | Guide [Checking INSPIRE conformity of a road network](../guide/inspire-road-network.md): two snapshots, three reports, two decisions (NOT_FIT, FIT) |
 
 ## Layout of an example
 
