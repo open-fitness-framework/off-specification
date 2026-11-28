@@ -847,7 +847,7 @@ This example illustrates the semantics and is not a signed test vector or certif
 
 This appendix shows the objects of the [Section 15.2](#152-illustrative-example-and-companion-status) example. Identifiers are illustrative, and definition and schema URIs on `example.org` stand for companion definitions that do not yet exist.
 
-The exact bytes of every OFF object of this appendix are in [`examples/appendix-a`](examples/appendix-a/): the two assertion definitions of [A.6](#a6-assertion-definitions), the profile, the trust policy, the request and the expected decision, with an artifact index `artifacts.json`. Each file is the RFC 8785 JCS form of the object shown here; the JSON below is formatted for reading. The signed report (`report.jwt`) is not committed, because secret scanners treat any JWS as a token: the published test-only key and a deterministic ECDSA signature (RFC 6979) reproduce exactly the bytes that A.4 pins, and the folder's build script generates them. Digests that pin these objects, and the key in A.3, are real: the report verifies with that key, and an evaluator can reproduce the decision in A.5 from the files. Digests of artifacts that are not included (schema, method, evidence log, asset snapshot) remain illustrative.
+The exact bytes of every OFF object of this appendix are in [`examples/appendix-a`](examples/appendix-a/): the two assertion definitions of [A.6](#a6-assertion-definitions), the profile, the trust policy, the request and the expected decision, with an artifact index `artifacts.json`. The files contain the objects shown here; digests cover their exact bytes, so an evaluator must read them as they are, not reformatted. The report's credential is also included as `report.credential.json`. The signed report (`report.jwt`) is not committed, because secret scanners treat any JWS as a token: signing the JCS form of `report.credential.json` with the published test-only key and a deterministic ECDSA signature (RFC 6979) reproduces exactly the bytes that A.4 pins, and the folder's build script generates them. Digests that pin these objects, and the key in A.3, are real: the report verifies with that key, and an evaluator can reproduce the decision in A.5 from the files. Digests of artifacts that are not included (schema, method, evidence log, asset snapshot) remain illustrative.
 
 ### A.1 Fitness profile
 
@@ -869,7 +869,7 @@ The exact bytes of every OFF object of this appendix are in [`examples/appendix-
       "statement": {
         "definition": {
           "id": "https://defs.example.org/off/schema-conformity/1.0",
-          "digest": { "algorithm": "sha-256", "value": "134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18" }
+          "digest": { "algorithm": "sha-256", "value": "d45f9d55af6331ad511bd091db36ef253aa26002e653bf2f652e8485e1abb3a8" }
         },
         "parameters": {
           "schema": {
@@ -889,7 +889,7 @@ The exact bytes of every OFF object of this appendix are in [`examples/appendix-
       "statement": {
         "definition": {
           "id": "https://defs.example.org/off/attribute-completeness/1.0",
-          "digest": { "algorithm": "sha-256", "value": "aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858" }
+          "digest": { "algorithm": "sha-256", "value": "9e2efca934af8ac63cd33de17381b3641b0ef24031fb6eeb06e216d3099e282d" }
         },
         "parameters": { "attribute": "height" }
       },
@@ -958,7 +958,7 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
           "kind": "test",
           "definition": {
             "id": "https://defs.example.org/off/schema-conformity/1.0",
-            "digest": { "algorithm": "sha-256", "value": "134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18" }
+            "digest": { "algorithm": "sha-256", "value": "d45f9d55af6331ad511bd091db36ef253aa26002e653bf2f652e8485e1abb3a8" }
           },
           "parameters": {
             "schema": {
@@ -975,7 +975,7 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
           "kind": "measurement",
           "definition": {
             "id": "https://defs.example.org/off/attribute-completeness/1.0",
-            "digest": { "algorithm": "sha-256", "value": "aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858" }
+            "digest": { "algorithm": "sha-256", "value": "9e2efca934af8ac63cd33de17381b3641b0ef24031fb6eeb06e216d3099e282d" }
           },
           "parameters": { "attribute": "height" },
           "executionStatus": "completed",
@@ -1032,11 +1032,11 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
       "allowedDefinitions": [
         {
           "id": "https://defs.example.org/off/schema-conformity/1.0",
-          "digest": { "algorithm": "sha-256", "value": "134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18" }
+          "digest": { "algorithm": "sha-256", "value": "d45f9d55af6331ad511bd091db36ef253aa26002e653bf2f652e8485e1abb3a8" }
         },
         {
           "id": "https://defs.example.org/off/attribute-completeness/1.0",
-          "digest": { "algorithm": "sha-256", "value": "aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858" }
+          "digest": { "algorithm": "sha-256", "value": "9e2efca934af8ac63cd33de17381b3641b0ef24031fb6eeb06e216d3099e282d" }
         }
       ]
     }
@@ -1063,17 +1063,17 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
   "purpose": "https://purposes.example.org/3d-city-model",
   "profile": {
     "id": "https://profiles.example.org/building-heights/1.0.0.json",
-    "digest": { "algorithm": "sha-256", "value": "b48a4864692df658f2512e14a1269fbef79b205212c2b0023779e32204221cb1" }
+    "digest": { "algorithm": "sha-256", "value": "a52e5d37cded9b4c8807d493785e76d32767d8bea825ec4138a51c5cab52b0bc" }
   },
   "trustPolicy": {
     "id": "https://city.example/policies/off/3.json",
-    "digest": { "algorithm": "sha-256", "value": "0db847c9f713397eda2183b30768264ffb9818db717c7fd358585fb1da23fe67" }
+    "digest": { "algorithm": "sha-256", "value": "645d25f48e242cf99079ed1481e33e9c0d2ba07910145d375e9ec62f0944cf4a" }
   },
   "evaluatedAt": "2026-11-28T12:00:00Z",
   "reportResources": [
     {
       "id": "https://validator.example/reports/2026-0042.jwt",
-      "digest": { "algorithm": "sha-256", "value": "46ece303c177ddc962a3ad3e6424b45c5c30c5e27d96862b2503befe48837a24" }
+      "digest": { "algorithm": "sha-256", "value": "10dd40e06dfc207989a7ecb16e681f2ddd0b90576793fe47c860ecbf29690f11" }
     }
   ]
 }
@@ -1090,7 +1090,7 @@ The assessment ended 26 days before `evaluatedAt`, within both the profile's one
   "id": "https://city.example/decisions/2026-11-28-1",
   "request": {
     "id": "https://city.example/evaluations/2026-11-28-1.json",
-    "digest": { "algorithm": "sha-256", "value": "35c0d852940f7ecebd1816a86ba0cb7720dece6e54acf54f2512f3f11c12d214" }
+    "digest": { "algorithm": "sha-256", "value": "e059464a7f97c0e33f6837c2059c31982dc8cfd18fc2c8b0caffe9a45298c9b2" }
   },
   "evaluator": { "id": "https://city.example/off-evaluator", "version": "0.3.0" },
   "decidedAt": "2026-11-28T12:00:03Z",

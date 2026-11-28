@@ -1,1 +1,52 @@
-{"artifacts":[{"digest":{"algorithm":"sha-256","value":"35c0d852940f7ecebd1816a86ba0cb7720dece6e54acf54f2512f3f11c12d214"},"id":"https://city.example/evaluations/2026-11-28-1.json","path":"request.json"},{"digest":{"algorithm":"sha-256","value":"0db847c9f713397eda2183b30768264ffb9818db717c7fd358585fb1da23fe67"},"id":"https://city.example/policies/off/3.json","path":"trust-policy.json"},{"digest":{"algorithm":"sha-256","value":"aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858"},"id":"https://defs.example.org/off/attribute-completeness/1.0","path":"definitions/attribute-completeness-1.0.json"},{"digest":{"algorithm":"sha-256","value":"134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18"},"id":"https://defs.example.org/off/schema-conformity/1.0","path":"definitions/schema-conformity-1.0.json"},{"digest":{"algorithm":"sha-256","value":"b48a4864692df658f2512e14a1269fbef79b205212c2b0023779e32204221cb1"},"id":"https://profiles.example.org/building-heights/1.0.0.json","path":"profile.json"},{"digest":{"algorithm":"sha-256","value":"46ece303c177ddc962a3ad3e6424b45c5c30c5e27d96862b2503befe48837a24"},"id":"https://validator.example/reports/2026-0042.jwt","path":"report.jwt"}]}
+{
+  "artifacts": [
+    {
+      "id": "https://city.example/evaluations/2026-11-28-1.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "e059464a7f97c0e33f6837c2059c31982dc8cfd18fc2c8b0caffe9a45298c9b2"
+      },
+      "path": "request.json"
+    },
+    {
+      "id": "https://city.example/policies/off/3.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "645d25f48e242cf99079ed1481e33e9c0d2ba07910145d375e9ec62f0944cf4a"
+      },
+      "path": "trust-policy.json"
+    },
+    {
+      "id": "https://defs.example.org/off/attribute-completeness/1.0",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "9e2efca934af8ac63cd33de17381b3641b0ef24031fb6eeb06e216d3099e282d"
+      },
+      "path": "definitions/attribute-completeness-1.0.json"
+    },
+    {
+      "id": "https://defs.example.org/off/schema-conformity/1.0",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "d45f9d55af6331ad511bd091db36ef253aa26002e653bf2f652e8485e1abb3a8"
+      },
+      "path": "definitions/schema-conformity-1.0.json"
+    },
+    {
+      "id": "https://profiles.example.org/building-heights/1.0.0.json",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "a52e5d37cded9b4c8807d493785e76d32767d8bea825ec4138a51c5cab52b0bc"
+      },
+      "path": "profile.json"
+    },
+    {
+      "id": "https://validator.example/reports/2026-0042.jwt",
+      "digest": {
+        "algorithm": "sha-256",
+        "value": "10dd40e06dfc207989a7ecb16e681f2ddd0b90576793fe47c860ecbf29690f11"
+      },
+      "path": "report.jwt"
+    }
+  ]
+}

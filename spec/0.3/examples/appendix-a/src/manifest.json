@@ -31,7 +31,8 @@
         "key": "issuer",
         "kid": "https://validator.example/issuer#key-1"
       },
-      "commit": false
+      "commit": false,
+      "credentialOutput": "report.credential.json"
     },
     {
       "id": "https://city.example/evaluations/2026-11-28-1.json",
