@@ -3,9 +3,11 @@
 **An end-to-end OFF example · Informative guide to [OFF 0.3 draft](../open-fitness-framework-spec.md)**
 
 > [!NOTE]
-> This guide is informative. It explains the specification by example and does not add requirements. The setting is inspired by real practice: a German state mapping agency transforms its authoritative road model into the INSPIRE Road Transport Network schema (TN-Ro 4.0), using the codelists of the INSPIRE registry. The checks are a simplified selection of what INSPIRE requires. All organisations, URLs, identifiers, digests, keys and numbers are invented for illustration, and no real report is claimed. An OFF decision is never a statement of legal compliance ([Section 1](../open-fitness-framework-spec.md#1-scope-and-draft-status)).
+> This guide is informative. It explains the specification by example and does not add requirements. The setting is inspired by real practice: a German state mapping agency transforms its authoritative road model into the INSPIRE Road Transport Network schema (TN-Ro 4.0), using the codelists of the INSPIRE registry. The checks are a simplified selection of what INSPIRE requires. All organisations, URLs, identifiers and numbers are invented for illustration, and no real report is claimed. An OFF decision is never a statement of legal compliance ([Section 1](../open-fitness-framework-spec.md#1-scope-and-draft-status)).
 
 A first guide, [Selecting orthoimagery for tree-vitality training data](tree-vitality-orthoimagery.md), follows the same outline for a raster use case.
+
+**The complete documents** of this example are in [`examples/inspire-road-network`](../examples/inspire-road-network/): the four definitions, the profile, the trust policy, the three reports, both requests and both expected decisions, with an artifact index. Digests that pin these documents are real, and the signing keys are published there for testing only, so an evaluator can reproduce both decisions ([how](../examples/README.md)). The JSON in this guide shows the parts relevant to each step and links to the complete file. Digests of artifacts that are not included, such as schema bundles, codelist releases, methods, logs and snapshot manifests, remain illustrative.
 
 ## Contents
 
@@ -94,6 +96,8 @@ INSPIRE defines what a conformant road network looks like, but not how a machine
 | `link-sequence-continuity-errors/1.0` | measurement | integer, count | Number of broken junctions between consecutive members of link sequences. |
 | `network-property-population/1.0` | measurement | decimal, unitless, 0–1 | Share of links that carry exactly one whole-link network property of a given type, with a code from a pinned codelist. |
 
+The four documents are in [`definitions/`](../examples/inspire-road-network/definitions/).
+
 ### Schema validity
 
 The test passes if every GML file validates against the schemas in the `schemaBundle` parameter: a pinned archive containing the TN-Ro 4.0 schema and everything it imports, including GML 3.2.1 and the INSPIRE base schemas. The validator must resolve imports only from the bundle, never from the web. Otherwise a change on a schema server could change the result without anybody noticing, which is exactly what pinning prevents ([Section 4.3](../open-fitness-framework-spec.md#43-references-and-digests)).
@@ -120,7 +124,7 @@ Both topology definitions count errors rather than returning pass or fail. A pro
 
 ### Network properties in full
 
-In INSPIRE, functional road class and form of way are not attributes of a road link. They are separate *network property* features, `tn-ro:FunctionalRoadClass` and `tn-ro:FormOfWay`, that point to links through `networkRef`. A property can apply to a whole link or, through linear referencing, to a part of it. A definition that just counted "links with a value" would therefore be ambiguous. This one states its denominator and numerator precisely, and the same definition serves both properties through its parameters:
+In INSPIRE, functional road class and form of way are not attributes of a road link. They are separate *network property* features, `tn-ro:FunctionalRoadClass` and `tn-ro:FormOfWay`, that point to links through `networkRef`. A property can apply to a whole link or, through linear referencing, to a part of it. A definition that just counted "links with a value" would therefore be ambiguous. This one states its denominator and numerator precisely, and the same definition serves both properties through its parameters ([`network-property-population-1.0.json`](../examples/inspire-road-network/definitions/network-property-population-1.0.json)):
 
 ```json
 {
@@ -139,11 +143,7 @@ In INSPIRE, functional road class and form of way are not attributes of a road l
       "linkType": { "type": "string" },
       "propertyType": { "type": "string" },
       "valueProperty": { "type": "string" },
-      "codelist": {
-        "type": "object",
-        "required": ["id", "digest"],
-        "properties": { "id": { "type": "string" }, "digest": { "type": "object" } }
-      }
+      "codelist": { "type": "object", "required": ["id", "digest"], "properties": { "id": { "type": "string" }, "digest": { "type": "object" } } }
     }
   },
   "interpretation": "The denominator is the number of features of linkType. The numerator is the number of those links that are referenced, through networkRef without linear referencing or with a linear reference covering the whole link, by exactly one feature of propertyType, and whose valueProperty is a code URI contained in the pinned codelist release. The value is numerator divided by denominator, truncated downward to six decimal places. In type names, the prefix tn-ro denotes http://inspire.ec.europa.eu/schemas/tn-ro/4.0.",
@@ -180,115 +180,63 @@ The community's profile bundles the checks into one purpose: technical conformit
 | `road-class` | network-property-population | FunctionalRoadClass, FunctionalRoadClassValue codelist | ≥ 1 |
 | `form-of-way` | network-property-population | FormOfWay, FormOfWayValue codelist | ≥ 1 |
 
-The last two requirements use the same definition with different parameters. For the evaluator, they are as distinct as two different definitions, because matching uses definition *and* parameters ([Section 5.2](../open-fitness-framework-spec.md#52-requirements)).
+The last two requirements use the same definition with different parameters. For the evaluator, they are as distinct as two different definitions, because matching uses definition *and* parameters ([Section 5.2](../open-fitness-framework-spec.md#52-requirements)). Three of the five requirements, as they appear in the complete [`profile.json`](../examples/inspire-road-network/profile.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessProfile",
-  "id": "https://inspire-community.example/profiles/tn-ro-technical-conformity",
-  "version": "1.0.0",
-  "name": "INSPIRE Road Transport Network, simplified technical conformity",
-  "purpose": {
-    "id": "https://inspire-community.example/purposes/inspire-tn-ro-publication",
-    "description": "Publish a road network as an INSPIRE Road Transport Network (TN-Ro 4.0) dataset whose schema, network topology and codelist-controlled properties are technically correct. Covers a simplified subset of INSPIRE requirements; not a statement of legal compliance."
+"requirements": [
+  {
+    "id": "link-node",
+    "description": "No link–node topology errors at a tolerance of 1 cm.",
+    "statement": {
+      "definition": {
+        "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0",
+        "digest": { "algorithm": "sha-256", "value": "e264670d9a78f55776445ee55ce5a38c5833c605798c4b9e705feb68d6163b18" }
+      },
+      "parameters": { "linkType": "tn-ro:RoadLink", "nodeType": "tn-ro:RoadNode", "toleranceMetres": "0.01" }
+    },
+    "condition": { "operator": "eq", "expected": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" } }
   },
-  "requirements": [
-    {
-      "id": "schema",
-      "description": "All GML files are valid against the TN-Ro 4.0 schemas.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.inspire-community.example/xsd-validity/1.0",
-          "digest": { "algorithm": "sha-256", "value": "92b9af8294236abe0074c54b70be6a642196bef227e6129da86ff8bcecd21230" }
-        },
-        "parameters": {
-          "schemaBundle": {
-            "id": "https://inspire-community.example/bundles/tn-ro-4.0-schemas.zip",
-            "digest": { "algorithm": "sha-256", "value": "59ec626e40a918e61c887d8a9ac027c7a4a6c36a5c28e76258e5f3efc0fa4fa7" }
-          }
+  {
+    "id": "road-class",
+    "description": "Every road link has exactly one functional road class from the INSPIRE codelist.",
+    "statement": {
+      "definition": {
+        "id": "https://defs.inspire-community.example/network-property-population/1.0",
+        "digest": { "algorithm": "sha-256", "value": "6a9186f177ad09ee15d1e79938c70c9bd7a5160c82e9b46419885d144c15b9b2" }
+      },
+      "parameters": {
+        "linkType": "tn-ro:RoadLink",
+        "propertyType": "tn-ro:FunctionalRoadClass",
+        "valueProperty": "functionalRoadClass",
+        "codelist": {
+          "id": "http://inspire.ec.europa.eu/codelist/FunctionalRoadClassValue",
+          "digest": { "algorithm": "sha-256", "value": "7965e401989285f07c5a357dd5cf12ea4c598ff9da83efc3d4343f38cbdd90e9" }
         }
-      },
-      "condition": { "operator": "eq", "expected": { "type": "boolean", "value": true } }
-    },
-    {
-      "id": "link-node",
-      "description": "No link–node topology errors at a tolerance of 1 cm.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0",
-          "digest": { "algorithm": "sha-256", "value": "e326420db11ddb93cbac62d01b3eaa6d39c9232ac41265ae4d7b867d96331def" }
-        },
-        "parameters": { "linkType": "tn-ro:RoadLink", "nodeType": "tn-ro:RoadNode", "toleranceMetres": "0.01" }
-      },
-      "condition": {
-        "operator": "eq",
-        "expected": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" }
       }
     },
-    {
-      "id": "sequences",
-      "description": "All road link sequences are continuous.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0",
-          "digest": { "algorithm": "sha-256", "value": "ef0064591238dd9258d2bb6ad10e1135a41522de0d94d9499a409898b6c66cca" }
-        },
-        "parameters": { "sequenceType": "tn-ro:RoadLinkSequence", "linkType": "tn-ro:RoadLink" }
+    "condition": { "operator": "gte", "expected": { "type": "decimal", "value": "1", "unit": "http://qudt.org/vocab/unit/UNITLESS" } }
+  },
+  {
+    "id": "form-of-way",
+    "description": "Every road link has exactly one form of way from the INSPIRE codelist.",
+    "statement": {
+      "definition": {
+        "id": "https://defs.inspire-community.example/network-property-population/1.0",
+        "digest": { "algorithm": "sha-256", "value": "6a9186f177ad09ee15d1e79938c70c9bd7a5160c82e9b46419885d144c15b9b2" }
       },
-      "condition": {
-        "operator": "eq",
-        "expected": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" }
-      }
-    },
-    {
-      "id": "road-class",
-      "description": "Every road link has exactly one functional road class from the INSPIRE codelist.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.inspire-community.example/network-property-population/1.0",
-          "digest": { "algorithm": "sha-256", "value": "a79dc4f1d27294af788d32ed2af23afebc5b9c1e4a275290ec73be3a14e28ba1" }
-        },
-        "parameters": {
-          "linkType": "tn-ro:RoadLink",
-          "propertyType": "tn-ro:FunctionalRoadClass",
-          "valueProperty": "functionalRoadClass",
-          "codelist": {
-            "id": "http://inspire.ec.europa.eu/codelist/FunctionalRoadClassValue",
-            "digest": { "algorithm": "sha-256", "value": "7965e401989285f07c5a357dd5cf12ea4c598ff9da83efc3d4343f38cbdd90e9" }
-          }
+      "parameters": {
+        "linkType": "tn-ro:RoadLink",
+        "propertyType": "tn-ro:FormOfWay",
+        "valueProperty": "formOfWay",
+        "codelist": {
+          "id": "http://inspire.ec.europa.eu/codelist/FormOfWayValue",
+          "digest": { "algorithm": "sha-256", "value": "c030d7539510aa38da1cf6f7e4a19fc9168651a8e8a9c107a99f07b8298b1f30" }
         }
-      },
-      "condition": {
-        "operator": "gte",
-        "expected": { "type": "decimal", "value": "1", "unit": "http://qudt.org/vocab/unit/UNITLESS" }
       }
     },
-    {
-      "id": "form-of-way",
-      "description": "Every road link has exactly one form of way from the INSPIRE codelist.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.inspire-community.example/network-property-population/1.0",
-          "digest": { "algorithm": "sha-256", "value": "a79dc4f1d27294af788d32ed2af23afebc5b9c1e4a275290ec73be3a14e28ba1" }
-        },
-        "parameters": {
-          "linkType": "tn-ro:RoadLink",
-          "propertyType": "tn-ro:FormOfWay",
-          "valueProperty": "formOfWay",
-          "codelist": {
-            "id": "http://inspire.ec.europa.eu/codelist/FormOfWayValue",
-            "digest": { "algorithm": "sha-256", "value": "c030d7539510aa38da1cf6f7e4a19fc9168651a8e8a9c107a99f07b8298b1f30" }
-          }
-        }
-      },
-      "condition": {
-        "operator": "gte",
-        "expected": { "type": "decimal", "value": "1", "unit": "http://qudt.org/vocab/unit/UNITLESS" }
-      }
-    }
-  ]
-}
+    "condition": { "operator": "gte", "expected": { "type": "decimal", "value": "1", "unit": "http://qudt.org/vocab/unit/UNITLESS" } }
+  }
+]
 ```
 
 Two choices in this profile are worth noting:
@@ -305,47 +253,30 @@ The coordination office decides whose evidence it accepts ([Section 8.2](../open
 | GeoQA validation service | all four definitions | Accredited, independent of the data provider, publishes its methods. |
 | NetQA university bot | the two topology definitions | Open-source checks with a good track record on network topology. |
 
-The data provider itself is not a trusted issuer. The agency runs its own checks during the transformation, but the coordination office wants independent evidence before it calls a dataset conformant. Assessments may be at most one year old.
+The data provider itself is not a trusted issuer. The agency runs its own checks during the transformation, but the coordination office wants independent evidence before it calls a dataset conformant. Assessments may be at most one year old (`"maxAssessmentAgeSeconds": 31536000`).
+
+The entry for the NetQA bot shows how a policy limits an issuer to some definitions. The GeoQA entry, which lists all four, is in the complete [`trust-policy.json`](../examples/inspire-road-network/trust-policy.json).
 
 ```json
 {
-  "specVersion": "0.3-draft",
-  "type": "TrustPolicy",
-  "id": "https://inspire-coordination.example/policies/geoportal-listing",
-  "version": "2",
-  "trustedIssuers": [
+  "issuer": "https://netqa.example/issuer",
+  "keys": [
     {
-      "issuer": "https://geoqa.example/issuer",
-      "keys": [
-        {
-          "id": "https://geoqa.example/issuer#2026",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "0B7HAwiYyP2HLA0qXC8WZpHXrlLCTzke7hFgp4WIJLQ", "y": "0IVBUUVUxiQK4F8LYJByz2j0GvarajNoFyggtj0usZk" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.inspire-community.example/xsd-validity/1.0", "digest": { "algorithm": "sha-256", "value": "92b9af8294236abe0074c54b70be6a642196bef227e6129da86ff8bcecd21230" } },
-        { "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0", "digest": { "algorithm": "sha-256", "value": "e326420db11ddb93cbac62d01b3eaa6d39c9232ac41265ae4d7b867d96331def" } },
-        { "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0", "digest": { "algorithm": "sha-256", "value": "ef0064591238dd9258d2bb6ad10e1135a41522de0d94d9499a409898b6c66cca" } },
-        { "id": "https://defs.inspire-community.example/network-property-population/1.0", "digest": { "algorithm": "sha-256", "value": "a79dc4f1d27294af788d32ed2af23afebc5b9c1e4a275290ec73be3a14e28ba1" } }
-      ]
-    },
-    {
-      "issuer": "https://netqa.example/issuer",
-      "keys": [
-        {
-          "id": "https://netqa.example/issuer#bot-1",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "7v7rFtPyjJemH3nwBQ4MxfUKNflUn3Ch-ebZSnpxIg8", "y": "7_XiowMqqM1OU1WoWKFxMPertm9qVzx4vdqC1eyp6ns" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0", "digest": { "algorithm": "sha-256", "value": "e326420db11ddb93cbac62d01b3eaa6d39c9232ac41265ae4d7b867d96331def" } },
-        { "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0", "digest": { "algorithm": "sha-256", "value": "ef0064591238dd9258d2bb6ad10e1135a41522de0d94d9499a409898b6c66cca" } }
-      ]
+      "id": "https://netqa.example/issuer#bot-1",
+      "algorithm": "ES256",
+      "key": { "kty": "EC", "crv": "P-256", "x": "uCS40q9OCA4KBYhy2cpKGLaOLm0595lgd8zp0isnleA", "y": "kkB4omD1NNLcaCIeidwQrqTF6BpO-3c1n28ZehgkxGA" }
     }
   ],
-  "maxAssessmentAgeSeconds": 31536000
+  "allowedDefinitions": [
+    {
+      "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0",
+      "digest": { "algorithm": "sha-256", "value": "e264670d9a78f55776445ee55ce5a38c5833c605798c4b9e705feb68d6163b18" }
+    },
+    {
+      "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0",
+      "digest": { "algorithm": "sha-256", "value": "ea7bad45275f39979ed6a23cb5d1c2581da839a15f0e0683f1708b24b6b1b4f7" }
+    }
+  ]
 }
 ```
 
@@ -370,7 +301,7 @@ Snapshot 1 has two transformation bugs that nobody has noticed yet:
 
 ### Report RB: the university bot
 
-NetQA's bot crawls the geoportal's candidate datasets and checks the topology of every new snapshot. It ran on snapshot 1 two days after publication. Its link–node check uses a tolerance of 1 mm, the bot's default; at that tolerance it counts 41 errors, mostly link ends a few millimetres off their nodes. Its sequence check uses the same parameters as the profile and finds the three broken junctions. The two records of its report body, signed with key `bot-1`:
+NetQA's bot crawls the geoportal's candidate datasets and checks the topology of every new snapshot. It ran on snapshot 1 two days after publication. Its link–node check uses a tolerance of 1 mm, the bot's default; at that tolerance it counts 41 errors, mostly link ends a few millimetres off their nodes. Its sequence check uses the same parameters as the profile and finds the three broken junctions. The two records of its report, signed with key `bot-1`:
 
 ```json
 "assertions": [
@@ -379,7 +310,7 @@ NetQA's bot crawls the geoportal's candidate datasets and checks the topology of
     "kind": "measurement",
     "definition": {
       "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0",
-      "digest": { "algorithm": "sha-256", "value": "e326420db11ddb93cbac62d01b3eaa6d39c9232ac41265ae4d7b867d96331def" }
+      "digest": { "algorithm": "sha-256", "value": "e264670d9a78f55776445ee55ce5a38c5833c605798c4b9e705feb68d6163b18" }
     },
     "parameters": { "linkType": "tn-ro:RoadLink", "nodeType": "tn-ro:RoadNode", "toleranceMetres": "0.001" },
     "executionStatus": "completed",
@@ -393,7 +324,7 @@ NetQA's bot crawls the geoportal's candidate datasets and checks the topology of
     "kind": "measurement",
     "definition": {
       "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0",
-      "digest": { "algorithm": "sha-256", "value": "ef0064591238dd9258d2bb6ad10e1135a41522de0d94d9499a409898b6c66cca" }
+      "digest": { "algorithm": "sha-256", "value": "ea7bad45275f39979ed6a23cb5d1c2581da839a15f0e0683f1708b24b6b1b4f7" }
     },
     "parameters": { "sequenceType": "tn-ro:RoadLinkSequence", "linkType": "tn-ro:RoadLink" },
     "executionStatus": "completed",
@@ -405,155 +336,51 @@ NetQA's bot crawls the geoportal's candidate datasets and checks the topology of
 ]
 ```
 
-The rest of RB follows the same pattern as R1 below: report id `https://netqa.example/reports/geobasis-tn-ro-2026-03`, issuer `https://netqa.example/issuer`, subject snapshot 1, assessment `earl:automatic` ended 2026-03-18T02:10:00Z, and one evidence item with the error locations as GeoJSON.
+The complete credential is [`netqa-geobasis-tn-ro-2026-03.credential.json`](../examples/inspire-road-network/reports/netqa-geobasis-tn-ro-2026-03.credential.json): report id `https://netqa.example/reports/geobasis-tn-ro-2026-03`, issuer `https://netqa.example/issuer`, subject snapshot 1, assessment `earl:automatic` ended 2026-03-18T02:10:00Z, and one evidence item with the error locations as GeoJSON.
 
 ### Report R1: the validation service
 
-The agency orders an assessment from GeoQA, which runs all five checks of the profile on snapshot 1 and signs report R1. Below is the full report body. The credential around it carries report id `https://geoqa.example/reports/2026-0311`, issuer `https://geoqa.example/issuer`, `validFrom` 2026-03-21T09:00:00Z and `validUntil` 2027-03-21T09:00:00Z, and is signed with GeoQA's key `#2026` ([Section 6.1](../open-fitness-framework-spec.md#61-credential-structure)).
+The agency orders an assessment from GeoQA, which runs all five checks of the profile on snapshot 1 and signs report R1. The complete credential is [`geoqa-2026-0311.credential.json`](../examples/inspire-road-network/reports/geoqa-2026-0311.credential.json): report id `https://geoqa.example/reports/2026-0311`, issuer `https://geoqa.example/issuer`, `validFrom` 2026-03-21T09:00:00Z and `validUntil` 2027-03-21T09:00:00Z, assessment `earl:automatic` ended 2026-03-20T22:47:00Z, five records and two evidence items (a log and the error locations), signed with GeoQA's key `#2026` ([Section 6.1](../open-fitness-framework-spec.md#61-credential-structure)). Its `schema` and `linkNode` records find no problem, and `formOfWay` is 1.000000. The two records that do:
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "subject": {
-    "assetId": "https://geobasis.example/inspire/tn-ro",
-    "representationId": "https://geobasis.example/inspire/tn-ro/gml",
-    "snapshotId": "https://geobasis.example/inspire/tn-ro/snapshots/2026-03",
-    "digestKind": "manifest",
-    "digest": { "algorithm": "sha-256", "value": "0c53973e9e839e03bf8f2440fdfda181371415a5dd89496bde27f18b3a92694b" }
+"assertions": [
+  {
+    "id": "sequences",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0",
+      "digest": { "algorithm": "sha-256", "value": "ea7bad45275f39979ed6a23cb5d1c2581da839a15f0e0683f1708b24b6b1b4f7" }
+    },
+    "parameters": { "sequenceType": "tn-ro:RoadLinkSequence", "linkType": "tn-ro:RoadLink" },
+    "executionStatus": "completed",
+    "value": { "type": "integer", "value": "3", "unit": "http://qudt.org/vocab/unit/NUM" },
+    "details": { "sequences": "2114", "affectedSequences": "2" },
+    "evidence": ["log", "errors"],
+    "limitations": []
   },
-  "scope": { "kind": "whole" },
-  "coverage": { "kind": "complete" },
-  "issuedAt": "2026-03-21T09:00:00Z",
-  "assessment": {
-    "id": "https://geoqa.example/runs/2026-0311",
-    "operator": "https://geoqa.example/issuer",
-    "mode": "earl:automatic",
-    "method": {
-      "id": "https://geoqa.example/methods/inspire-network-suite/3",
-      "digest": { "algorithm": "sha-256", "value": "9d0fecfe5e92db5f6bffd8517054c4cfccafc0c61b1fb501a322baf5fefdf97c" }
+  {
+    "id": "roadClass",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.inspire-community.example/network-property-population/1.0",
+      "digest": { "algorithm": "sha-256", "value": "6a9186f177ad09ee15d1e79938c70c9bd7a5160c82e9b46419885d144c15b9b2" }
     },
-    "endedAt": "2026-03-20T22:47:00Z",
-    "tools": [
-      { "id": "https://geoqa.example/tools/xml-validator", "version": "12.4" },
-      { "id": "https://geoqa.example/tools/network-checker", "version": "3.0.2" }
-    ]
-  },
-  "assertions": [
-    {
-      "id": "schema",
-      "kind": "test",
-      "definition": {
-        "id": "https://defs.inspire-community.example/xsd-validity/1.0",
-        "digest": { "algorithm": "sha-256", "value": "92b9af8294236abe0074c54b70be6a642196bef227e6129da86ff8bcecd21230" }
-      },
-      "parameters": {
-        "schemaBundle": {
-          "id": "https://inspire-community.example/bundles/tn-ro-4.0-schemas.zip",
-          "digest": { "algorithm": "sha-256", "value": "59ec626e40a918e61c887d8a9ac027c7a4a6c36a5c28e76258e5f3efc0fa4fa7" }
-        }
-      },
-      "result": { "outcome": "earl:passed" },
-      "details": { "files": "36", "warnings": "0" },
-      "evidence": ["log"],
-      "limitations": []
+    "parameters": {
+      "linkType": "tn-ro:RoadLink",
+      "propertyType": "tn-ro:FunctionalRoadClass",
+      "valueProperty": "functionalRoadClass",
+      "codelist": {
+        "id": "http://inspire.ec.europa.eu/codelist/FunctionalRoadClassValue",
+        "digest": { "algorithm": "sha-256", "value": "7965e401989285f07c5a357dd5cf12ea4c598ff9da83efc3d4343f38cbdd90e9" }
+      }
     },
-    {
-      "id": "linkNode",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.inspire-community.example/link-node-connectivity-errors/1.0",
-        "digest": { "algorithm": "sha-256", "value": "e326420db11ddb93cbac62d01b3eaa6d39c9232ac41265ae4d7b867d96331def" }
-      },
-      "parameters": { "linkType": "tn-ro:RoadLink", "nodeType": "tn-ro:RoadNode", "toleranceMetres": "0.01" },
-      "executionStatus": "completed",
-      "value": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" },
-      "details": { "unresolvedReference": "0", "geometryMismatch": "0", "isolatedNode": "0" },
-      "evidence": ["log"],
-      "limitations": []
-    },
-    {
-      "id": "sequences",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.inspire-community.example/link-sequence-continuity-errors/1.0",
-        "digest": { "algorithm": "sha-256", "value": "ef0064591238dd9258d2bb6ad10e1135a41522de0d94d9499a409898b6c66cca" }
-      },
-      "parameters": { "sequenceType": "tn-ro:RoadLinkSequence", "linkType": "tn-ro:RoadLink" },
-      "executionStatus": "completed",
-      "value": { "type": "integer", "value": "3", "unit": "http://qudt.org/vocab/unit/NUM" },
-      "details": { "sequences": "2114", "affectedSequences": "2" },
-      "evidence": ["log", "errors"],
-      "limitations": []
-    },
-    {
-      "id": "roadClass",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.inspire-community.example/network-property-population/1.0",
-        "digest": { "algorithm": "sha-256", "value": "a79dc4f1d27294af788d32ed2af23afebc5b9c1e4a275290ec73be3a14e28ba1" }
-      },
-      "parameters": {
-        "linkType": "tn-ro:RoadLink",
-        "propertyType": "tn-ro:FunctionalRoadClass",
-        "valueProperty": "functionalRoadClass",
-        "codelist": {
-          "id": "http://inspire.ec.europa.eu/codelist/FunctionalRoadClassValue",
-          "digest": { "algorithm": "sha-256", "value": "7965e401989285f07c5a357dd5cf12ea4c598ff9da83efc3d4343f38cbdd90e9" }
-        }
-      },
-      "executionStatus": "completed",
-      "value": { "type": "decimal", "value": "0.911998", "unit": "http://qudt.org/vocab/unit/UNITLESS" },
-      "details": { "links": "48215", "populated": "43972", "missing": "0", "invalidCode": "4243", "multipleOrPartial": "0" },
-      "evidence": ["log", "errors"],
-      "limitations": []
-    },
-    {
-      "id": "formOfWay",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.inspire-community.example/network-property-population/1.0",
-        "digest": { "algorithm": "sha-256", "value": "a79dc4f1d27294af788d32ed2af23afebc5b9c1e4a275290ec73be3a14e28ba1" }
-      },
-      "parameters": {
-        "linkType": "tn-ro:RoadLink",
-        "propertyType": "tn-ro:FormOfWay",
-        "valueProperty": "formOfWay",
-        "codelist": {
-          "id": "http://inspire.ec.europa.eu/codelist/FormOfWayValue",
-          "digest": { "algorithm": "sha-256", "value": "c030d7539510aa38da1cf6f7e4a19fc9168651a8e8a9c107a99f07b8298b1f30" }
-        }
-      },
-      "executionStatus": "completed",
-      "value": { "type": "decimal", "value": "1.000000", "unit": "http://qudt.org/vocab/unit/UNITLESS" },
-      "details": { "links": "48215", "populated": "48215", "missing": "0", "invalidCode": "0", "multipleOrPartial": "0" },
-      "evidence": ["log"],
-      "limitations": []
-    }
-  ],
-  "evidence": [
-    {
-      "id": "log",
-      "resource": {
-        "id": "https://geoqa.example/runs/2026-0311/log.json",
-        "digest": { "algorithm": "sha-256", "value": "0af723ee2e3e65be68326517eae316c8c4f026f457bbd65542d211d7cf039be6" }
-      },
-      "href": "https://geoqa.example/runs/2026-0311/log.json",
-      "mediaType": "application/json",
-      "role": "log"
-    },
-    {
-      "id": "errors",
-      "resource": {
-        "id": "https://geoqa.example/runs/2026-0311/errors.geojson",
-        "digest": { "algorithm": "sha-256", "value": "09cb8e004037c57ee4aaba54792d8e40416952b64b6cfe37f26910e6fb2c677e" }
-      },
-      "href": "https://geoqa.example/runs/2026-0311/errors.geojson",
-      "mediaType": "application/geo+json",
-      "role": "result",
-      "description": "Locations and identifiers of every broken junction and every link with an invalid road-class code."
-    }
-  ]
-}
+    "executionStatus": "completed",
+    "value": { "type": "decimal", "value": "0.911998", "unit": "http://qudt.org/vocab/unit/UNITLESS" },
+    "details": { "links": "48215", "populated": "43972", "missing": "0", "invalidCode": "4243", "multipleOrPartial": "0" },
+    "evidence": ["log", "errors"],
+    "limitations": []
+  }
+]
 ```
 
 The value 0.911998 is 43,972 ÷ 48,215 truncated to six decimal places, as the definition prescribes. The road-class codes break down like this:
@@ -567,42 +394,25 @@ pie showData
 
 ## 7 Step 6: The first evaluation
 
-The coordination office's agent picks up snapshot 1 from the list of datasets waiting to be listed. It knows two reports for it, R1 and RB, and pins both in an evaluation request ([Section 9](../open-fitness-framework-spec.md#9-evaluation-requests)):
+The coordination office's agent picks up snapshot 1 from the list of datasets waiting to be listed. It knows two reports for it, R1 and RB, and pins both in an evaluation request ([Section 9](../open-fitness-framework-spec.md#9-evaluation-requests)), together with the profile and the policy. The complete request, [`2026-03-23-geobasis-tn-ro.json`](../examples/inspire-road-network/requests/2026-03-23-geobasis-tn-ro.json), also carries the snapshot 1 binding as `subject`, `scope` and `purpose`:
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "EvaluationRequest",
-  "id": "https://inspire-coordination.example/evaluations/2026-03-23-geobasis-tn-ro",
-  "subject": {
-    "assetId": "https://geobasis.example/inspire/tn-ro",
-    "representationId": "https://geobasis.example/inspire/tn-ro/gml",
-    "snapshotId": "https://geobasis.example/inspire/tn-ro/snapshots/2026-03",
-    "digestKind": "manifest",
-    "digest": { "algorithm": "sha-256", "value": "0c53973e9e839e03bf8f2440fdfda181371415a5dd89496bde27f18b3a92694b" }
-  },
-  "scope": { "kind": "whole" },
-  "purpose": "https://inspire-community.example/purposes/inspire-tn-ro-publication",
-  "profile": {
-    "id": "https://inspire-community.example/profiles/tn-ro-technical-conformity/1.0.0.json",
-    "digest": { "algorithm": "sha-256", "value": "ca034b635d422769a0d0f3fcebdda41d1b67d5ef9baf9a0e4743d5958b6f3705" }
-  },
-  "trustPolicy": {
-    "id": "https://inspire-coordination.example/policies/geoportal-listing/2.json",
-    "digest": { "algorithm": "sha-256", "value": "c612d1db4c7ea8e360b5bfbcdf6f7f5f9fe6d7888ef9e5533258457c055dab3e" }
-  },
-  "evaluatedAt": "2026-03-23T07:00:00Z",
-  "reportResources": [
-    {
-      "id": "https://geoqa.example/reports/2026-0311.jwt",
-      "digest": { "algorithm": "sha-256", "value": "cdb98c493015b931dc756672eb5f0382f38a226a39558f5e27fadec9bb89d76a" }
-    },
-    {
-      "id": "https://netqa.example/reports/geobasis-tn-ro-2026-03.jwt",
-      "digest": { "algorithm": "sha-256", "value": "e082a33a791aa78b586556cdc9e61cc9bc9bee75b55baeed5c2e44aaa8e9eaaf" }
-    }
-  ]
-}
+"profile": {
+  "id": "https://inspire-community.example/profiles/tn-ro-technical-conformity/1.0.0.json",
+  "digest": { "algorithm": "sha-256", "value": "fc32a6bbb178df8edf915c45fcfd55fdf0435f50acfe2acf5701b05a5da2cf32" }
+},
+"trustPolicy": {
+  "id": "https://inspire-coordination.example/policies/geoportal-listing/2.json",
+  "digest": { "algorithm": "sha-256", "value": "48d759b8042727f01c8b1d0b7e96d9ce6e2f67f0726accf7a9426ce4cec32d7a" }
+},
+"evaluatedAt": "2026-03-23T07:00:00Z",
+"reportResources": [
+  { "id": "https://geoqa.example/reports/2026-0311.jwt", "digest": { "algorithm": "sha-256", "value": "0b5f456a5199fdf627479780cb6b428feb24b1c82bce9db5ac827222a3a49dd1" } },
+  {
+    "id": "https://netqa.example/reports/geobasis-tn-ro-2026-03.jwt",
+    "digest": { "algorithm": "sha-256", "value": "a2cc2da96d3bacd19f4a78f4cc376a84c4cf2934185f2b8d2fe1c6ebf145638c" }
+  }
+]
 ```
 
 ### What the evaluator does
@@ -628,67 +438,30 @@ Three points deserve a closer look:
 
 ### Decision for snapshot 1: NOT_FIT
 
+The result, and the requirement results of `link-node` and `sequences` discussed above. The complete decision, with all five requirement results, is [`2026-03-23-geobasis-tn-ro.json`](../examples/inspire-road-network/expected-decisions/2026-03-23-geobasis-tn-ro.json).
+
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://inspire-coordination.example/decisions/2026-03-23-geobasis-tn-ro",
-  "request": {
-    "id": "https://inspire-coordination.example/evaluations/2026-03-23-geobasis-tn-ro.json",
-    "digest": { "algorithm": "sha-256", "value": "f0e974b890a343d3559a57db8f2f2e631a97644b125d0a051dc9aee528a7d509" }
+"evaluationStatus": "completed",
+"result": "NOT_FIT",
+"requirementResults": [
+  {
+    "id": "link-node",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "assertion": "linkNode", "predicate": "PASS" }],
+    "excludedTrace": [{ "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "assertion": "linkNode", "reasons": ["PARAMETERS_MISMATCH"] }]
   },
-  "evaluator": { "id": "https://inspire-coordination.example/agent/off-evaluator", "version": "1.4.0" },
-  "decidedAt": "2026-03-23T07:00:09Z",
-  "evaluationStatus": "completed",
-  "result": "NOT_FIT",
-  "requirementResults": [
-    {
-      "id": "schema",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "assertion": "schema", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "link-node",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "assertion": "linkNode", "predicate": "PASS" }],
-      "excludedTrace": [
-        { "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "assertion": "linkNode", "reasons": ["PARAMETERS_MISMATCH"] }
-      ]
-    },
-    {
-      "id": "sequences",
-      "outcome": "FAIL",
-      "reasons": ["PREDICATE_VIOLATED"],
-      "acceptedTrace": [
-        { "report": "https://geoqa.example/reports/2026-0311", "assertion": "sequences", "predicate": "FAIL" },
-        { "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "assertion": "sequences", "predicate": "FAIL" }
-      ],
-      "excludedTrace": []
-    },
-    {
-      "id": "road-class",
-      "outcome": "FAIL",
-      "reasons": ["PREDICATE_VIOLATED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "assertion": "roadClass", "predicate": "FAIL" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "form-of-way",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "assertion": "formOfWay", "predicate": "PASS" }],
-      "excludedTrace": []
-    }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "No revocation channel was checked."
-  ]
-}
+  {
+    "id": "sequences",
+    "outcome": "FAIL",
+    "reasons": ["PREDICATE_VIOLATED"],
+    "acceptedTrace": [
+      { "report": "https://geoqa.example/reports/2026-0311", "assertion": "sequences", "predicate": "FAIL" },
+      { "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "assertion": "sequences", "predicate": "FAIL" }
+    ],
+    "excludedTrace": []
+  }
+]
 ```
 
 The coordination office sends this decision to the agency. It is a precise to-do list: two requirements failed, and the traces point to the records whose details and evidence explain why. GeoQA's `errors.geojson` gives the exact locations.
@@ -730,89 +503,42 @@ The bot has not yet run on snapshot 2.
 
 ## 9 Step 8: Re-evaluation of snapshot 2
 
-The agent evaluates snapshot 2. It passes every report it knows for the asset, including the two about snapshot 1, and leaves it to the evaluation procedure to sort out which apply. The request is `https://inspire-coordination.example/evaluations/2026-05-15-geobasis-tn-ro`, with `evaluatedAt` 2026-05-15T07:00:00Z, the snapshot 2 binding as `subject`, and these `reportResources`:
+The agent evaluates snapshot 2. It passes every report it knows for the asset, including the two about snapshot 1, and leaves it to the evaluation procedure to sort out which apply. The request is `https://inspire-coordination.example/evaluations/2026-05-15-geobasis-tn-ro` ([`2026-05-15-geobasis-tn-ro.json`](../examples/inspire-road-network/requests/2026-05-15-geobasis-tn-ro.json)), with `evaluatedAt` 2026-05-15T07:00:00Z, the snapshot 2 binding as `subject`, and these `reportResources`:
 
 ```json
 "reportResources": [
-  {
-    "id": "https://geoqa.example/reports/2026-0311.jwt",
-    "digest": { "algorithm": "sha-256", "value": "cdb98c493015b931dc756672eb5f0382f38a226a39558f5e27fadec9bb89d76a" }
-  },
+  { "id": "https://geoqa.example/reports/2026-0311.jwt", "digest": { "algorithm": "sha-256", "value": "0b5f456a5199fdf627479780cb6b428feb24b1c82bce9db5ac827222a3a49dd1" } },
   {
     "id": "https://netqa.example/reports/geobasis-tn-ro-2026-03.jwt",
-    "digest": { "algorithm": "sha-256", "value": "e082a33a791aa78b586556cdc9e61cc9bc9bee75b55baeed5c2e44aaa8e9eaaf" }
+    "digest": { "algorithm": "sha-256", "value": "a2cc2da96d3bacd19f4a78f4cc376a84c4cf2934185f2b8d2fe1c6ebf145638c" }
   },
-  {
-    "id": "https://geoqa.example/reports/2026-0514.jwt",
-    "digest": { "algorithm": "sha-256", "value": "5b7d11b4dc2fcca9969f80f1b40f23a38d3283a5df8ed3a097c8380e76c46551" }
-  }
+  { "id": "https://geoqa.example/reports/2026-0514.jwt", "digest": { "algorithm": "sha-256", "value": "07baa116d2618bea30d0b85d73da432858d9cbd01a7d52e662869663282db955" } }
 ]
 ```
 
-R1 and RB are about snapshot 1. Their subject binding does not equal the request's, so both are excluded with SUBJECT_MISMATCH before any record is matched ([Section 10.2](../open-fitness-framework-spec.md#102-authenticate-reports-and-check-identity)). In particular, R1's old FAIL records cannot contradict R2: evidence about a different snapshot is no evidence at all. Only R2 remains, and all five requirements pass.
+R1 and RB are about snapshot 1. Their subject binding does not equal the request's, so both are excluded with SUBJECT_MISMATCH before any record is matched ([Section 10.2](../open-fitness-framework-spec.md#102-authenticate-reports-and-check-identity)). In particular, R1's old FAIL records cannot contradict R2: evidence about a different snapshot is no evidence at all. Only R2 remains, and all five requirements pass. Two of the five requirement results, from the complete [`2026-05-15-geobasis-tn-ro.json`](../examples/inspire-road-network/expected-decisions/2026-05-15-geobasis-tn-ro.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://inspire-coordination.example/decisions/2026-05-15-geobasis-tn-ro",
-  "request": {
-    "id": "https://inspire-coordination.example/evaluations/2026-05-15-geobasis-tn-ro.json",
-    "digest": { "algorithm": "sha-256", "value": "1a5cb68df55ed221219f7f1d3a2b0d2e30597296d4da1af93d69682d45eb23f4" }
+"result": "FIT",
+"requirementResults": [
+  {
+    "id": "link-node",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "linkNode", "predicate": "PASS" }],
+    "excludedTrace": [
+      { "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] },
+      { "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "reasons": ["SUBJECT_MISMATCH"] }
+    ]
   },
-  "evaluator": { "id": "https://inspire-coordination.example/agent/off-evaluator", "version": "1.4.0" },
-  "decidedAt": "2026-05-15T07:00:07Z",
-  "evaluationStatus": "completed",
-  "result": "FIT",
-  "requirementResults": [
-    {
-      "id": "schema",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "schema", "predicate": "PASS" }],
-      "excludedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] }]
-    },
-    {
-      "id": "link-node",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "linkNode", "predicate": "PASS" }],
-      "excludedTrace": [
-        { "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] },
-        { "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "reasons": ["SUBJECT_MISMATCH"] }
-      ]
-    },
-    {
-      "id": "sequences",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "sequences", "predicate": "PASS" }],
-      "excludedTrace": [
-        { "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] },
-        { "report": "https://netqa.example/reports/geobasis-tn-ro-2026-03", "reasons": ["SUBJECT_MISMATCH"] }
-      ]
-    },
-    {
-      "id": "road-class",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "roadClass", "predicate": "PASS" }],
-      "excludedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] }]
-    },
-    {
-      "id": "form-of-way",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "formOfWay", "predicate": "PASS" }],
-      "excludedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] }]
-    }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "No revocation channel was checked."
-  ]
-}
+  {
+    "id": "road-class",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [{ "report": "https://geoqa.example/reports/2026-0514", "assertion": "roadClass", "predicate": "PASS" }],
+    "excludedTrace": [{ "report": "https://geoqa.example/reports/2026-0311", "reasons": ["SUBJECT_MISMATCH"] }]
+  }
+]
 ```
 
 The evaluator records each excluded report against the requirements it could have supported ([Section 11](../open-fitness-framework-spec.md#11-fitness-decisions)). RB appears only under the two topology requirements, because the policy trusts NetQA for nothing else.
