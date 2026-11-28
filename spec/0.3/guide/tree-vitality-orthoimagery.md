@@ -3,7 +3,9 @@
 **An end-to-end OFF example · Informative guide to [OFF 0.3 draft](../open-fitness-framework-spec.md)**
 
 > [!NOTE]
-> This guide is informative. It explains the specification by example and does not add requirements. The setting is inspired by real practice: colour-infrared aerial orthophotos from a German state survey, forest condition surveys and drought-related spruce dieback in the Harz mountains. All organisations, URLs, identifiers, digests, keys and numbers are invented for illustration, and no real report is claimed.
+> This guide is informative. It explains the specification by example and does not add requirements. The setting is inspired by real practice: colour-infrared aerial orthophotos from a German state survey, forest condition surveys and drought-related spruce dieback in the Harz mountains. All organisations, URLs, identifiers and numbers are invented for illustration, and no real report is claimed.
+
+**The complete documents** of this example are in [`examples/tree-vitality-orthoimagery`](../examples/tree-vitality-orthoimagery/): the six definitions, the profile, the trust policy, the three reports, the three requests and the three expected decisions, with an artifact index. Digests that pin these documents are real, and the signing keys are published there for testing only, so an evaluator can reproduce all three decisions ([how](../examples/README.md)). The JSON in this guide shows the parts relevant to each step and links to the complete file. Digests of artifacts that are not included, such as the reference inventory, the class scheme, methods, logs and snapshot manifests, remain illustrative.
 
 ## Contents
 
@@ -99,6 +101,8 @@ Each definition is pinned by URI and SHA-256 digest. Profiles and reports refer 
 | `qualifying-campaign-max-gap/1.0` | measurement | integer, years | Largest number of years between two consecutive qualifying campaigns. |
 | `vitality-class-representation/1.0` | measurement | integer, count | Smallest number of reference trees, over all five vitality classes, that are visible in valid pixels of every qualifying campaign. |
 
+The six documents are in [`definitions/`](../examples/tree-vitality-orthoimagery/definitions/).
+
 Three ideas are shared by several definitions:
 
 - **Valid pixel.** A pixel that is not no-data and is not flagged as cloud, cloud shadow or haze by the cloud-masking procedure that the assessment method declares.
@@ -111,7 +115,7 @@ Splitting the time-series requirement into *span* and *maximum gap* keeps each m
 
 The most domain-specific definition counts reference trees per vitality class. It uses the five crown-defoliation classes of European forest condition surveys: 0 none (up to 10 % needle or leaf loss), 1 slight (over 10–25 %), 2 moderate (over 25–60 %), 3 severe (over 60 %, still alive) and 4 dead. The class scheme is a pinned dependency of the definition. The reference inventory is a parameter, so a profile can choose which inventory release to use.
 
-An OFF measurement carries exactly one value, so the definition reports the *minimum* count over the classes. The per-class counts are required details: they are signed with the record and explain the value, but the evaluator does not compare them.
+An OFF measurement carries exactly one value, so the definition reports the *minimum* count over the classes. The per-class counts are required details: they are signed with the record and explain the value, but the evaluator does not compare them. The complete document is [`vitality-class-representation-1.0.json`](../examples/tree-vitality-orthoimagery/definitions/vitality-class-representation-1.0.json):
 
 ```json
 {
@@ -136,11 +140,7 @@ An OFF measurement carries exactly one value, so the definition reports the *min
           "crs": { "const": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" }
         }
       },
-      "years": {
-        "type": "object",
-        "required": ["from", "to"],
-        "properties": { "from": { "type": "integer" }, "to": { "type": "integer" } }
-      },
+      "years": { "type": "object", "required": ["from", "to"], "properties": { "from": { "type": "integer" }, "to": { "type": "integer" } } },
       "leafOnWindow": {
         "type": "object",
         "required": ["start", "end"],
@@ -150,11 +150,7 @@ An OFF measurement carries exactly one value, so the definition reports the *min
         }
       },
       "minCampaignCoverage": { "type": "string" },
-      "referenceInventory": {
-        "type": "object",
-        "required": ["id", "digest"],
-        "properties": { "id": { "type": "string" }, "digest": { "type": "object" } }
-      }
+      "referenceInventory": { "type": "object", "required": ["id", "digest"], "properties": { "id": { "type": "string" }, "digest": { "type": "object" } } }
     }
   },
   "interpretation": "Determine the qualifying campaigns: leaf-on campaigns in the year range whose valid pixels cover at least minCampaignCoverage of the AOI. For each vitality class, count the reference trees inside the AOI whose crown centre lies on a valid pixel in every qualifying campaign. The value is the smallest of the five counts. bbox is west, south, east, north as decimal strings in the given CRS.",
@@ -195,135 +191,44 @@ The FHAI consortium knows what its model needs and writes it down once, as a fit
 | `max-gap` | qualifying-campaign-max-gap | ≤ 3 years | Damage stages must not be skipped between images. |
 | `representation` | vitality-class-representation | ≥ 150 trees | Every class needs enough labelled examples to train and validate. |
 
-The AOI and the qualifying-campaign settings are **parameters** of the requirements that depend on them. Resolution and band composition are properties of the whole asset and have no AOI parameter. This is why the profile uses parameters rather than an extension E1 selection scope: a scope would apply to every requirement and would prevent whole-asset evidence from matching ([Section 5.2](../open-fitness-framework-spec.md#52-requirements)).
+The AOI and the qualifying-campaign settings are **parameters** of the requirements that depend on them. Resolution and band composition are properties of the whole asset and have no AOI parameter. This is why the profile uses parameters rather than an extension E1 selection scope: a scope would apply to every requirement and would prevent whole-asset evidence from matching ([Section 5.2](../open-fitness-framework-spec.md#52-requirements)). Two of the six requirements, one about the whole asset and one bound to the AOI, as they appear in the complete [`profile.json`](../examples/tree-vitality-orthoimagery/profile.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessProfile",
-  "id": "https://fhai.example/profiles/tree-vitality-training-harz-west",
-  "version": "1.0.0",
-  "name": "Orthoimagery for tree-vitality model training, western Harz",
-  "purpose": {
-    "id": "https://fhai.example/purposes/tree-vitality-model-training",
-    "description": "Train and validate a model that classifies crown defoliation of individual trees from leaf-on aerial or satellite imagery."
+"requirements": [
+  {
+    "id": "gsd",
+    "description": "Ground sample distance of at most 20 cm.",
+    "statement": {
+      "definition": {
+        "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0",
+        "digest": { "algorithm": "sha-256", "value": "dea697abbda09c6bdc8108cb63f7f992b901d61177f634fa486c3fc374a74d69" }
+      },
+      "parameters": {}
+    },
+    "condition": { "operator": "lte", "expected": { "type": "decimal", "value": "0.20", "unit": "http://qudt.org/vocab/unit/M" } }
   },
-  "requirements": [
-    {
-      "id": "coverage",
-      "description": "Valid pixels of the latest leaf-on campaign cover at least 95 % of the AOI.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.eo-fitness.example/aoi-valid-coverage/1.0",
-          "digest": { "algorithm": "sha-256", "value": "6303fdefa3e3938299baf6ef446357df545430ee271386eee234090e172dc4e5" }
-        },
-        "parameters": {
-          "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-          "years": { "from": 2018, "to": 2025 },
-          "leafOnWindow": { "start": "06-01", "end": "08-31" }
+  {
+    "id": "representation",
+    "description": "At least 150 visible reference trees in every vitality class.",
+    "statement": {
+      "definition": {
+        "id": "https://defs.eo-fitness.example/vitality-class-representation/1.0",
+        "digest": { "algorithm": "sha-256", "value": "8923a8a069626f117c635e9f674406af30e9fe6493ee0e14cfe0b95db52023b6" }
+      },
+      "parameters": {
+        "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
+        "years": { "from": 2018, "to": 2025 },
+        "leafOnWindow": { "start": "06-01", "end": "08-31" },
+        "minCampaignCoverage": "0.90",
+        "referenceInventory": {
+          "id": "https://fri.example/inventories/harz-vitality-reference/2025",
+          "digest": { "algorithm": "sha-256", "value": "ed60a4fb125fc63cc7dca81e48d61ec89398009e9b462a01773fe8b11eea51dd" }
         }
-      },
-      "condition": {
-        "operator": "gte",
-        "expected": { "type": "decimal", "value": "0.95", "unit": "http://qudt.org/vocab/unit/UNITLESS" }
       }
     },
-    {
-      "id": "gsd",
-      "description": "Ground sample distance of at most 20 cm.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0",
-          "digest": { "algorithm": "sha-256", "value": "d9f2615877737b079a896118976798d87f31f4eaac87b74e3b435acef95fd72e" }
-        },
-        "parameters": {}
-      },
-      "condition": {
-        "operator": "lte",
-        "expected": { "type": "decimal", "value": "0.20", "unit": "http://qudt.org/vocab/unit/M" }
-      }
-    },
-    {
-      "id": "bands",
-      "description": "Red, green, blue and near-infrared bands in every raster.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.eo-fitness.example/band-composition/1.0",
-          "digest": { "algorithm": "sha-256", "value": "1634f172c8486194ce4ed94fa2c2d0f6e9bb329328d3fb6d989107a015608b21" }
-        },
-        "parameters": { "bands": ["red", "green", "blue", "nir"] }
-      },
-      "condition": {
-        "operator": "eq",
-        "expected": { "type": "boolean", "value": true }
-      }
-    },
-    {
-      "id": "span",
-      "description": "Qualifying campaigns span at least four years.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.eo-fitness.example/qualifying-campaign-span/1.0",
-          "digest": { "algorithm": "sha-256", "value": "f7cef49236f44874039190037bcc169dcab4379705960b56168323cbb0fa7cb8" }
-        },
-        "parameters": {
-          "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-          "years": { "from": 2018, "to": 2025 },
-          "leafOnWindow": { "start": "06-01", "end": "08-31" },
-          "minCampaignCoverage": "0.90"
-        }
-      },
-      "condition": {
-        "operator": "gte",
-        "expected": { "type": "integer", "value": "4", "unit": "http://qudt.org/vocab/unit/YR" }
-      }
-    },
-    {
-      "id": "max-gap",
-      "description": "No more than three years between consecutive qualifying campaigns.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.eo-fitness.example/qualifying-campaign-max-gap/1.0",
-          "digest": { "algorithm": "sha-256", "value": "0ec20b32ba1bc4bfbcc1214fe409fdfa8fb7e6da3df942f3c2e81fd6840e9418" }
-        },
-        "parameters": {
-          "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-          "years": { "from": 2018, "to": 2025 },
-          "leafOnWindow": { "start": "06-01", "end": "08-31" },
-          "minCampaignCoverage": "0.90"
-        }
-      },
-      "condition": {
-        "operator": "lte",
-        "expected": { "type": "integer", "value": "3", "unit": "http://qudt.org/vocab/unit/YR" }
-      }
-    },
-    {
-      "id": "representation",
-      "description": "At least 150 visible reference trees in every vitality class.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.eo-fitness.example/vitality-class-representation/1.0",
-          "digest": { "algorithm": "sha-256", "value": "f6c4e2bb98a440c2d7407a073b148b0a648f1cc941cb97f89b011ae383d370c4" }
-        },
-        "parameters": {
-          "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-          "years": { "from": 2018, "to": 2025 },
-          "leafOnWindow": { "start": "06-01", "end": "08-31" },
-          "minCampaignCoverage": "0.90",
-          "referenceInventory": {
-            "id": "https://fri.example/inventories/harz-vitality-reference/2025",
-            "digest": { "algorithm": "sha-256", "value": "ed60a4fb125fc63cc7dca81e48d61ec89398009e9b462a01773fe8b11eea51dd" }
-          }
-        }
-      },
-      "condition": {
-        "operator": "gte",
-        "expected": { "type": "integer", "value": "150", "unit": "http://qudt.org/vocab/unit/NUM" }
-      }
-    }
-  ]
-}
+    "condition": { "operator": "gte", "expected": { "type": "integer", "value": "150", "unit": "http://qudt.org/vocab/unit/NUM" } }
+  }
+]
 ```
 
 Three things in this profile matter later:
@@ -342,61 +247,28 @@ A profile says what is needed, but not whose word to take for it. That is a loca
 | OrbitView | ground-sample-distance, band-composition | The same, for its own satellite product. |
 | Forest Remote Sensing Lab | aoi-valid-coverage, qualifying-campaign-span, qualifying-campaign-max-gap, vitality-class-representation | Independent, has authorised access to the reference inventory, and has published its methods. |
 
-Canopy Lab does **not** trust the data publishers to assess area coverage or class representation of their own products for this purpose. It also limits assessment age to two years. The policy pins one ES256 key per issuer.
+Canopy Lab does **not** trust the data publishers to assess area coverage or class representation of their own products for this purpose. It also limits assessment age to two years (`"maxAssessmentAgeSeconds": 63072000`). The policy pins one ES256 key per issuer. The entry for the state survey office, which may only assert the two whole-asset definitions; the entries for OrbitView and the lab are in the complete [`trust-policy.json`](../examples/tree-vitality-orthoimagery/trust-policy.json):
 
 ```json
 {
-  "specVersion": "0.3-draft",
-  "type": "TrustPolicy",
-  "id": "https://canopy.example/policies/imagery",
-  "version": "4",
-  "trustedIssuers": [
+  "issuer": "https://geodata.example/off/issuer",
+  "keys": [
     {
-      "issuer": "https://geodata.example/off/issuer",
-      "keys": [
-        {
-          "id": "https://geodata.example/off/issuer#key-2026",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "A_SWdkeg36rNbgP3EetkcMZrDjblaTK2JF6ZbIWwMk0", "y": "nS0MwRbWcg8_-GbyClay_1qVWb1JxP1C9edHFW9EYKs" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0", "digest": { "algorithm": "sha-256", "value": "d9f2615877737b079a896118976798d87f31f4eaac87b74e3b435acef95fd72e" } },
-        { "id": "https://defs.eo-fitness.example/band-composition/1.0", "digest": { "algorithm": "sha-256", "value": "1634f172c8486194ce4ed94fa2c2d0f6e9bb329328d3fb6d989107a015608b21" } }
-      ]
-    },
-    {
-      "issuer": "https://orbitview.example/issuer",
-      "keys": [
-        {
-          "id": "https://orbitview.example/issuer#k1",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "p6QFo_BjUC1SeVoPEzS93prCUY-fidbWZH9ZS6wSGoM", "y": "UuGiNBqdRYi-Th0RdNQ7JzzVjKmwLGZAPx1jEgrkElQ" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0", "digest": { "algorithm": "sha-256", "value": "d9f2615877737b079a896118976798d87f31f4eaac87b74e3b435acef95fd72e" } },
-        { "id": "https://defs.eo-fitness.example/band-composition/1.0", "digest": { "algorithm": "sha-256", "value": "1634f172c8486194ce4ed94fa2c2d0f6e9bb329328d3fb6d989107a015608b21" } }
-      ]
-    },
-    {
-      "issuer": "https://frsl.example/issuer",
-      "keys": [
-        {
-          "id": "https://frsl.example/issuer#2026-a",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "GhQI5f7fJFrTSvAtif3mey3Fg_IzKa6RdHKrbdARb-s", "y": "FHEbgZimWMRYyCTvo9z1eb2C2-y-EybMGIxEnfIifow" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.eo-fitness.example/aoi-valid-coverage/1.0", "digest": { "algorithm": "sha-256", "value": "6303fdefa3e3938299baf6ef446357df545430ee271386eee234090e172dc4e5" } },
-        { "id": "https://defs.eo-fitness.example/qualifying-campaign-span/1.0", "digest": { "algorithm": "sha-256", "value": "f7cef49236f44874039190037bcc169dcab4379705960b56168323cbb0fa7cb8" } },
-        { "id": "https://defs.eo-fitness.example/qualifying-campaign-max-gap/1.0", "digest": { "algorithm": "sha-256", "value": "0ec20b32ba1bc4bfbcc1214fe409fdfa8fb7e6da3df942f3c2e81fd6840e9418" } },
-        { "id": "https://defs.eo-fitness.example/vitality-class-representation/1.0", "digest": { "algorithm": "sha-256", "value": "f6c4e2bb98a440c2d7407a073b148b0a648f1cc941cb97f89b011ae383d370c4" } }
-      ]
+      "id": "https://geodata.example/off/issuer#key-2026",
+      "algorithm": "ES256",
+      "key": { "kty": "EC", "crv": "P-256", "x": "weN_qaZ8xyA_ef_pR9Ni1tPdWbK_vA05Olg6IuJ1p9I", "y": "V8tQB4Pf9OGWfUVi8NHgp-IR0r1Oy16asDjDFZfXokw" }
     }
   ],
-  "maxAssessmentAgeSeconds": 63072000
+  "allowedDefinitions": [
+    {
+      "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0",
+      "digest": { "algorithm": "sha-256", "value": "dea697abbda09c6bdc8108cb63f7f992b901d61177f634fa486c3fc374a74d69" }
+    },
+    {
+      "id": "https://defs.eo-fitness.example/band-composition/1.0",
+      "digest": { "algorithm": "sha-256", "value": "83523dab4dbe397171b6ed7c603d72cadc3a9cb7d3bbbc72cf6e3e22aee09d4e" }
+    }
+  ]
 }
 ```
 
@@ -431,99 +303,44 @@ From this, span = 2025 − 2021 = **4 years** and maximum gap = **2 years**. Had
 
 ### Report R1: the survey office assesses its own product
 
-After processing the 2025 campaign, the survey office's quality assurance checks every tile of snapshot `2026-02`. It records two things it can assess for the whole asset, independent of anyone's AOI: the ground sample distance and the band composition. It signs the result as report R1. Below is the full credential that forms the JWS payload ([Section 6.1](../open-fitness-framework-spec.md#61-credential-structure)); on the wire it is signed with the survey office's `key-2026` ([Section 8.1](../open-fitness-framework-spec.md#81-baseline-signature-binding)).
+After processing the 2025 campaign, the survey office's quality assurance checks every tile of snapshot `2026-02`. It records two things it can assess for the whole asset, independent of anyone's AOI: the ground sample distance and the band composition. It signs the result as report R1. The complete credential, which forms the JWS payload ([Section 6.1](../open-fitness-framework-spec.md#61-credential-structure)), is [`geodata-dop20-harz-2026-02-qa.credential.json`](../examples/tree-vitality-orthoimagery/reports/geodata-dop20-harz-2026-02-qa.credential.json): report id `https://geodata.example/off/reports/dop20-harz-2026-02-qa`, issuer `https://geodata.example/off/issuer`, subject snapshot `2026-02`, valid from 2026-02-23 to 2028-02-23, assessment `earl:automatic` ended 2026-02-20T17:12:00Z, and one evidence item, the QA log. On the wire it is signed with the survey office's `key-2026` ([Section 8.1](../open-fitness-framework-spec.md#81-baseline-signature-binding)). Its two records:
 
 ```json
-{
-  "@context": [
-    "https://www.w3.org/ns/credentials/v2",
-    {
-      "OffFitnessReportCredential": "https://www.open-fitness-framework.org/spec/0.3/FitnessReportCredential",
-      "OffAssetSnapshot": "https://www.open-fitness-framework.org/spec/0.3/AssetSnapshot",
-      "offReport": { "@id": "https://www.open-fitness-framework.org/spec/0.3/report", "@type": "@json" }
-    }
-  ],
-  "id": "https://geodata.example/off/reports/dop20-harz-2026-02-qa",
-  "type": ["VerifiableCredential", "OffFitnessReportCredential"],
-  "issuer": "https://geodata.example/off/issuer",
-  "validFrom": "2026-02-23T08:00:00Z",
-  "validUntil": "2028-02-23T08:00:00Z",
-  "credentialSubject": {
-    "id": "https://geodata.example/dop20-rgbi/harz/snapshots/2026-02",
-    "type": "OffAssetSnapshot",
-    "offReport": {
-      "specVersion": "0.3-draft",
-      "subject": {
-        "assetId": "https://geodata.example/dop20-rgbi/harz",
-        "representationId": "https://geodata.example/dop20-rgbi/harz/cog",
-        "snapshotId": "https://geodata.example/dop20-rgbi/harz/snapshots/2026-02",
-        "digestKind": "manifest",
-        "digest": { "algorithm": "sha-256", "value": "d52ed0df78a40aeff05eb63d31d7b5da41d178b6561557554ffe0f6c96edf532" }
-      },
-      "scope": { "kind": "whole" },
-      "coverage": { "kind": "complete" },
-      "issuedAt": "2026-02-23T08:00:00Z",
-      "assessment": {
-        "id": "https://geodata.example/qa/runs/2026-0219",
-        "operator": "https://geodata.example/off/issuer",
-        "mode": "earl:automatic",
-        "method": {
-          "id": "https://geodata.example/qa/methods/dop-delivery-check/5",
-          "digest": { "algorithm": "sha-256", "value": "c267aae2da366bf42c4a7b2bcc6ea87d75a2828ebcdf5d5f11aaa2d393901bc8" }
-        },
-        "endedAt": "2026-02-20T17:12:00Z",
-        "tools": [{ "id": "https://geodata.example/tools/dop-qa", "version": "5.1.0" }]
-      },
-      "assertions": [
-        {
-          "id": "gsd",
-          "kind": "measurement",
-          "definition": {
-            "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0",
-            "digest": { "algorithm": "sha-256", "value": "d9f2615877737b079a896118976798d87f31f4eaac87b74e3b435acef95fd72e" }
-          },
-          "parameters": {},
-          "executionStatus": "completed",
-          "value": { "type": "decimal", "value": "0.20", "unit": "http://qudt.org/vocab/unit/M" },
-          "details": { "rasterCount": "1312" },
-          "evidence": ["qa-log"],
-          "limitations": []
-        },
-        {
-          "id": "bands",
-          "kind": "test",
-          "definition": {
-            "id": "https://defs.eo-fitness.example/band-composition/1.0",
-            "digest": { "algorithm": "sha-256", "value": "1634f172c8486194ce4ed94fa2c2d0f6e9bb329328d3fb6d989107a015608b21" }
-          },
-          "parameters": { "bands": ["red", "green", "blue", "nir"] },
-          "result": { "outcome": "earl:passed" },
-          "evidence": ["qa-log"],
-          "limitations": []
-        }
-      ],
-      "evidence": [
-        {
-          "id": "qa-log",
-          "resource": {
-            "id": "https://geodata.example/qa/runs/2026-0219/log.json",
-            "digest": { "algorithm": "sha-256", "value": "020f59a6a910846bca69e272e8d13025f02f0ea5406a56c35cc39a01857834fc" }
-          },
-          "href": "https://geodata.example/qa/runs/2026-0219/log.json",
-          "mediaType": "application/json",
-          "role": "log"
-        }
-      ]
-    }
+"assertions": [
+  {
+    "id": "gsd",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.eo-fitness.example/ground-sample-distance/1.0",
+      "digest": { "algorithm": "sha-256", "value": "dea697abbda09c6bdc8108cb63f7f992b901d61177f634fa486c3fc374a74d69" }
+    },
+    "parameters": {},
+    "executionStatus": "completed",
+    "value": { "type": "decimal", "value": "0.20", "unit": "http://qudt.org/vocab/unit/M" },
+    "details": { "rasterCount": "1312" },
+    "evidence": ["qa-log"],
+    "limitations": []
+  },
+  {
+    "id": "bands",
+    "kind": "test",
+    "definition": {
+      "id": "https://defs.eo-fitness.example/band-composition/1.0",
+      "digest": { "algorithm": "sha-256", "value": "83523dab4dbe397171b6ed7c603d72cadc3a9cb7d3bbbc72cf6e3e22aee09d4e" }
+    },
+    "parameters": { "bands": ["red", "green", "blue", "nir"] },
+    "result": { "outcome": "earl:passed" },
+    "evidence": ["qa-log"],
+    "limitations": []
   }
-}
+]
 ```
 
 Note what R1 does **not** say. It has no record about the AOI, because the survey office cannot know which area a future user cares about. It also does not say the imagery is "fit": that depends on the purpose.
 
 ### Report RB: the satellite vendor assesses its mosaic
 
-OrbitView issues report RB about its mosaic in the same way, using the same two definitions. It is signed with OrbitView's key; the essentials of its body are:
+OrbitView issues report RB about its mosaic in the same way, using the same two definitions. It is signed with OrbitView's key; the complete credential is [`orbitview-harz-mosaic-2024-07-v1.credential.json`](../examples/tree-vitality-orthoimagery/reports/orbitview-harz-mosaic-2024-07-v1.credential.json). The essentials of its body are:
 
 | Field | Value |
 | --- | --- |
@@ -537,41 +354,24 @@ The vendor reports honestly that its product lacks a near-infrared band. A faile
 
 ## 7 Step 6: The agent's first evaluation
 
-Canopy Lab's agent finds both assets in a data catalogue. The catalogue entries link to the reports. Discovery is outside the OFF core ([Section 12](../open-fitness-framework-spec.md#12-discovery-and-lifecycle)), so the agent downloads what it found and pins it in an evaluation request ([Section 9](../open-fitness-framework-spec.md#9-evaluation-requests)). The request for asset A:
+Canopy Lab's agent finds both assets in a data catalogue. The catalogue entries link to the reports. Discovery is outside the OFF core ([Section 12](../open-fitness-framework-spec.md#12-discovery-and-lifecycle)), so the agent downloads what it found and pins it in an evaluation request ([Section 9](../open-fitness-framework-spec.md#9-evaluation-requests)). The request for asset A pins the profile, the trust policy and report R1; the complete request, [`2026-11-16-a.json`](../examples/tree-vitality-orthoimagery/requests/2026-11-16-a.json), also carries the snapshot binding of asset A as `subject`, `scope` and `purpose`:
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "EvaluationRequest",
-  "id": "https://canopy.example/evaluations/2026-11-16-a",
-  "subject": {
-    "assetId": "https://geodata.example/dop20-rgbi/harz",
-    "representationId": "https://geodata.example/dop20-rgbi/harz/cog",
-    "snapshotId": "https://geodata.example/dop20-rgbi/harz/snapshots/2026-02",
-    "digestKind": "manifest",
-    "digest": { "algorithm": "sha-256", "value": "d52ed0df78a40aeff05eb63d31d7b5da41d178b6561557554ffe0f6c96edf532" }
-  },
-  "scope": { "kind": "whole" },
-  "purpose": "https://fhai.example/purposes/tree-vitality-model-training",
-  "profile": {
-    "id": "https://fhai.example/profiles/tree-vitality-training-harz-west/1.0.0.json",
-    "digest": { "algorithm": "sha-256", "value": "a4298340936c5564080ca9fe65d59a22cd728de94cd7fe27aadff0a8e0342855" }
-  },
-  "trustPolicy": {
-    "id": "https://canopy.example/policies/imagery/4.json",
-    "digest": { "algorithm": "sha-256", "value": "2847912588fa59ab3b62fea52b07323d03bb263ac2d67dd06d8716ba82c0fff0" }
-  },
-  "evaluatedAt": "2026-11-16T08:00:00Z",
-  "reportResources": [
-    {
-      "id": "https://geodata.example/off/reports/dop20-harz-2026-02-qa.jwt",
-      "digest": { "algorithm": "sha-256", "value": "737b8a1f74872c604331f5a0cf9532fcc85f2dc2e9c74c4cf61b35c82d3e191c" }
-    }
-  ]
-}
+"profile": {
+  "id": "https://fhai.example/profiles/tree-vitality-training-harz-west/1.0.0.json",
+  "digest": { "algorithm": "sha-256", "value": "bcdb35637e8a93e52b2966cfce17afe6732f8abe4ef12206a390b69134e15858" }
+},
+"trustPolicy": { "id": "https://canopy.example/policies/imagery/4.json", "digest": { "algorithm": "sha-256", "value": "a363160cc05287b8f257d8969580a526a545d487e818e62b0208285b706aee68" } },
+"evaluatedAt": "2026-11-16T08:00:00Z",
+"reportResources": [
+  {
+    "id": "https://geodata.example/off/reports/dop20-harz-2026-02-qa.jwt",
+    "digest": { "algorithm": "sha-256", "value": "024fb9a32f78be2eac8f73a07435a8cfaa16d0e7d07d014244e0c599944b6390" }
+  }
+]
 ```
 
-The request for asset B (`https://canopy.example/evaluations/2026-11-16-b`) differs only in its `subject`, which is the mosaic snapshot binding, and its `reportResources`, which pin report RB. Profile, trust policy and evaluation time are the same.
+The request for asset B (`https://canopy.example/evaluations/2026-11-16-b`, [`2026-11-16-b.json`](../examples/tree-vitality-orthoimagery/requests/2026-11-16-b.json)) differs only in its `subject`, which is the mosaic snapshot binding, and its `reportResources`, which pin report RB. Profile, trust policy and evaluation time are the same.
 
 ### What the evaluator does
 
@@ -596,122 +396,45 @@ Two details are worth pointing out:
 
 ### Decision for asset A: NOT_ASSESSABLE
 
+The result, and two of the six requirement results: one UNKNOWN for lack of evidence, one PASS. The complete decision is [`2026-11-16-a.json`](../examples/tree-vitality-orthoimagery/expected-decisions/2026-11-16-a.json).
+
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://canopy.example/decisions/2026-11-16-a",
-  "request": {
-    "id": "https://canopy.example/evaluations/2026-11-16-a.json",
-    "digest": { "algorithm": "sha-256", "value": "762cc949b4a738502ad1b0643561418675b4ddee8b7c87e497e30bf394b67b93" }
-  },
-  "evaluator": { "id": "https://canopy.example/agent/off-evaluator", "version": "0.3.2" },
-  "decidedAt": "2026-11-16T08:00:04Z",
-  "evaluationStatus": "completed",
-  "result": "NOT_ASSESSABLE",
-  "requirementResults": [
-    {
-      "id": "coverage",
-      "outcome": "UNKNOWN",
-      "reasons": ["NO_ADMISSIBLE_EVIDENCE"],
-      "acceptedTrace": [],
-      "excludedTrace": []
-    },
-    {
-      "id": "gsd",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [
-        { "report": "https://geodata.example/off/reports/dop20-harz-2026-02-qa", "assertion": "gsd", "predicate": "PASS" }
-      ],
-      "excludedTrace": []
-    },
-    {
-      "id": "bands",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [
-        { "report": "https://geodata.example/off/reports/dop20-harz-2026-02-qa", "assertion": "bands", "predicate": "PASS" }
-      ],
-      "excludedTrace": []
-    },
-    {
-      "id": "span",
-      "outcome": "UNKNOWN",
-      "reasons": ["NO_ADMISSIBLE_EVIDENCE"],
-      "acceptedTrace": [],
-      "excludedTrace": []
-    },
-    {
-      "id": "max-gap",
-      "outcome": "UNKNOWN",
-      "reasons": ["NO_ADMISSIBLE_EVIDENCE"],
-      "acceptedTrace": [],
-      "excludedTrace": []
-    },
-    {
-      "id": "representation",
-      "outcome": "UNKNOWN",
-      "reasons": ["NO_ADMISSIBLE_EVIDENCE"],
-      "acceptedTrace": [],
-      "excludedTrace": []
-    }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "No revocation channel was checked."
-  ]
-}
+"evaluationStatus": "completed",
+"result": "NOT_ASSESSABLE",
+"requirementResults": [
+  { "id": "coverage", "outcome": "UNKNOWN", "reasons": ["NO_ADMISSIBLE_EVIDENCE"], "acceptedTrace": [], "excludedTrace": [] },
+  {
+    "id": "gsd",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [{ "report": "https://geodata.example/off/reports/dop20-harz-2026-02-qa", "assertion": "gsd", "predicate": "PASS" }],
+    "excludedTrace": []
+  }
+]
 ```
 
 ### Decision for asset B: NOT_FIT
 
-For asset B, report RB authenticates and is admitted. Its `gsd` record (0.50 m) violates `≤ 0.20`, and its `bands` record (`earl:failed`, so `false`) violates `eq true`. One FAIL is enough for NOT_FIT, even though four requirements remain UNKNOWN ([Section 10.5](../open-fitness-framework-spec.md#105-aggregate-the-decision)). The agent drops asset B and does not need to ask anyone for more evidence.
+For asset B, report RB authenticates and is admitted. Its `gsd` record (0.50 m) violates `≤ 0.20`, and its `bands` record (`earl:failed`, so `false`) violates `eq true`. One FAIL is enough for NOT_FIT, even though four requirements remain UNKNOWN ([Section 10.5](../open-fitness-framework-spec.md#105-aggregate-the-decision)). The agent drops asset B and does not need to ask anyone for more evidence. The two failed requirements, from the complete [`2026-11-16-b.json`](../examples/tree-vitality-orthoimagery/expected-decisions/2026-11-16-b.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://canopy.example/decisions/2026-11-16-b",
-  "request": {
-    "id": "https://canopy.example/evaluations/2026-11-16-b.json",
-    "digest": { "algorithm": "sha-256", "value": "6badd4a5382d382b82b2562035d6465116511de905a81e948e84fbe7af427a97" }
+"result": "NOT_FIT",
+"requirementResults": [
+  {
+    "id": "gsd",
+    "outcome": "FAIL",
+    "reasons": ["PREDICATE_VIOLATED"],
+    "acceptedTrace": [{ "report": "https://orbitview.example/off/reports/harz-mosaic-2024-07-v1", "assertion": "gsd", "predicate": "FAIL" }],
+    "excludedTrace": []
   },
-  "evaluator": { "id": "https://canopy.example/agent/off-evaluator", "version": "0.3.2" },
-  "decidedAt": "2026-11-16T08:05:02Z",
-  "evaluationStatus": "completed",
-  "result": "NOT_FIT",
-  "requirementResults": [
-    { "id": "coverage", "outcome": "UNKNOWN", "reasons": ["NO_ADMISSIBLE_EVIDENCE"], "acceptedTrace": [], "excludedTrace": [] },
-    {
-      "id": "gsd",
-      "outcome": "FAIL",
-      "reasons": ["PREDICATE_VIOLATED"],
-      "acceptedTrace": [
-        { "report": "https://orbitview.example/off/reports/harz-mosaic-2024-07-v1", "assertion": "gsd", "predicate": "FAIL" }
-      ],
-      "excludedTrace": []
-    },
-    {
-      "id": "bands",
-      "outcome": "FAIL",
-      "reasons": ["PREDICATE_VIOLATED"],
-      "acceptedTrace": [
-        { "report": "https://orbitview.example/off/reports/harz-mosaic-2024-07-v1", "assertion": "bands", "predicate": "FAIL" }
-      ],
-      "excludedTrace": []
-    },
-    { "id": "span", "outcome": "UNKNOWN", "reasons": ["NO_ADMISSIBLE_EVIDENCE"], "acceptedTrace": [], "excludedTrace": [] },
-    { "id": "max-gap", "outcome": "UNKNOWN", "reasons": ["NO_ADMISSIBLE_EVIDENCE"], "acceptedTrace": [], "excludedTrace": [] },
-    { "id": "representation", "outcome": "UNKNOWN", "reasons": ["NO_ADMISSIBLE_EVIDENCE"], "acceptedTrace": [], "excludedTrace": [] }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "No revocation channel was checked."
-  ]
-}
+  {
+    "id": "bands",
+    "outcome": "FAIL",
+    "reasons": ["PREDICATE_VIOLATED"],
+    "acceptedTrace": [{ "report": "https://orbitview.example/off/reports/harz-mosaic-2024-07-v1", "assertion": "bands", "predicate": "FAIL" }],
+    "excludedTrace": []
+  }
+]
 ```
 
 ## 8 Step 7: Requesting the missing evidence
@@ -723,137 +446,69 @@ Asset A is still a candidate. The decision tells the agent exactly what is missi
 
 The lab must copy the statements exactly, because the evaluator matches definition and parameters with exact JSON equality ([Section 4.1](../open-fitness-framework-spec.md#41-json-representation)). A record with `"minCampaignCoverage": "0.9"` instead of `"0.90"` would not match the profile. This is the price of AOI-specific parameters: the evidence is produced for one profile and is rarely reusable by others ([Section 5.2](../open-fitness-framework-spec.md#52-requirements)).
 
-The lab downloads snapshot `2026-02`, verifies its manifest digest, applies its cloud mask, overlays the reference inventory (to which it has authorised access) and signs report R2. The essential part is the report body:
+The lab downloads snapshot `2026-02`, verifies its manifest digest, applies its cloud mask, overlays the reference inventory (to which it has authorised access) and signs report R2. The complete credential is [`frsl-2026-117.credential.json`](../examples/tree-vitality-orthoimagery/reports/frsl-2026-117.credential.json). Two of its four records, and its evidence item:
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "subject": {
-    "assetId": "https://geodata.example/dop20-rgbi/harz",
-    "representationId": "https://geodata.example/dop20-rgbi/harz/cog",
-    "snapshotId": "https://geodata.example/dop20-rgbi/harz/snapshots/2026-02",
-    "digestKind": "manifest",
-    "digest": { "algorithm": "sha-256", "value": "d52ed0df78a40aeff05eb63d31d7b5da41d178b6561557554ffe0f6c96edf532" }
+"assertions": [
+  {
+    "id": "maxGap",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.eo-fitness.example/qualifying-campaign-max-gap/1.0",
+      "digest": { "algorithm": "sha-256", "value": "848e374af2c14382765cbbace6477d807d00336ed728e30e44915bdbb6219e15" }
+    },
+    "parameters": {
+      "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
+      "years": { "from": 2018, "to": 2025 },
+      "leafOnWindow": { "start": "06-01", "end": "08-31" },
+      "minCampaignCoverage": "0.90"
+    },
+    "executionStatus": "completed",
+    "value": { "type": "integer", "value": "2", "unit": "http://qudt.org/vocab/unit/YR" },
+    "details": { "qualifyingCampaigns": ["2021-06", "2023-08", "2025-06"] },
+    "evidence": ["summary"],
+    "limitations": []
   },
-  "scope": { "kind": "whole" },
-  "coverage": { "kind": "complete" },
-  "issuedAt": "2026-11-25T09:00:00Z",
-  "assessment": {
-    "id": "https://frsl.example/assessments/2026-117",
-    "operator": "https://frsl.example/issuer",
-    "mode": "earl:semiAuto",
-    "method": {
-      "id": "https://frsl.example/methods/canopy-visibility/2",
-      "digest": { "algorithm": "sha-256", "value": "de3c4bfacc13c5df710cc6166097538bca9bdfb9a86fb06fd68cdbe2aa1fa52e" }
+  {
+    "id": "representation",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.eo-fitness.example/vitality-class-representation/1.0",
+      "digest": { "algorithm": "sha-256", "value": "8923a8a069626f117c635e9f674406af30e9fe6493ee0e14cfe0b95db52023b6" }
     },
-    "startedAt": "2026-11-19T08:30:00Z",
-    "endedAt": "2026-11-24T16:40:00Z",
-    "tools": [
-      { "id": "https://frsl.example/tools/canopy-sampler", "version": "2.3.0" },
-      { "id": "https://gdal.org", "version": "3.10.1" }
-    ]
-  },
-  "assertions": [
-    {
-      "id": "coverage",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.eo-fitness.example/aoi-valid-coverage/1.0",
-        "digest": { "algorithm": "sha-256", "value": "6303fdefa3e3938299baf6ef446357df545430ee271386eee234090e172dc4e5" }
-      },
-      "parameters": {
-        "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-        "years": { "from": 2018, "to": 2025 },
-        "leafOnWindow": { "start": "06-01", "end": "08-31" }
-      },
-      "executionStatus": "completed",
-      "value": { "type": "decimal", "value": "0.973", "unit": "http://qudt.org/vocab/unit/UNITLESS" },
-      "details": { "campaign": "2025-06", "aoiAreaKm2": "183.8", "validAreaKm2": "178.8" },
-      "evidence": ["summary"],
-      "limitations": []
+    "parameters": {
+      "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
+      "years": { "from": 2018, "to": 2025 },
+      "leafOnWindow": { "start": "06-01", "end": "08-31" },
+      "minCampaignCoverage": "0.90",
+      "referenceInventory": {
+        "id": "https://fri.example/inventories/harz-vitality-reference/2025",
+        "digest": { "algorithm": "sha-256", "value": "ed60a4fb125fc63cc7dca81e48d61ec89398009e9b462a01773fe8b11eea51dd" }
+      }
     },
-    {
-      "id": "span",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.eo-fitness.example/qualifying-campaign-span/1.0",
-        "digest": { "algorithm": "sha-256", "value": "f7cef49236f44874039190037bcc169dcab4379705960b56168323cbb0fa7cb8" }
-      },
-      "parameters": {
-        "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-        "years": { "from": 2018, "to": 2025 },
-        "leafOnWindow": { "start": "06-01", "end": "08-31" },
-        "minCampaignCoverage": "0.90"
-      },
-      "executionStatus": "completed",
-      "value": { "type": "integer", "value": "4", "unit": "http://qudt.org/vocab/unit/YR" },
-      "details": { "qualifyingCampaigns": ["2021-06", "2023-08", "2025-06"], "rejectedCampaigns": ["2019-07"] },
-      "evidence": ["summary"],
-      "limitations": []
+    "executionStatus": "completed",
+    "value": { "type": "integer", "value": "167", "unit": "http://qudt.org/vocab/unit/NUM" },
+    "details": { "perClass": { "0": "1184", "1": "862", "2": "431", "3": "167", "4": "512" }, "qualifyingCampaigns": ["2021-06", "2023-08", "2025-06"] },
+    "evidence": ["summary"],
+    "limitations": ["Reference tree positions are confidential and not part of the evidence."]
+  }
+],
+"evidence": [
+  {
+    "id": "summary",
+    "resource": {
+      "id": "https://frsl.example/assessments/2026-117/summary.pdf",
+      "digest": { "algorithm": "sha-256", "value": "893b03926ff477a50dfe5507da98347feee259438e490e3f4de26bd4bda54368" }
     },
-    {
-      "id": "maxGap",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.eo-fitness.example/qualifying-campaign-max-gap/1.0",
-        "digest": { "algorithm": "sha-256", "value": "0ec20b32ba1bc4bfbcc1214fe409fdfa8fb7e6da3df942f3c2e81fd6840e9418" }
-      },
-      "parameters": {
-        "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-        "years": { "from": 2018, "to": 2025 },
-        "leafOnWindow": { "start": "06-01", "end": "08-31" },
-        "minCampaignCoverage": "0.90"
-      },
-      "executionStatus": "completed",
-      "value": { "type": "integer", "value": "2", "unit": "http://qudt.org/vocab/unit/YR" },
-      "details": { "qualifyingCampaigns": ["2021-06", "2023-08", "2025-06"] },
-      "evidence": ["summary"],
-      "limitations": []
-    },
-    {
-      "id": "representation",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.eo-fitness.example/vitality-class-representation/1.0",
-        "digest": { "algorithm": "sha-256", "value": "f6c4e2bb98a440c2d7407a073b148b0a648f1cc941cb97f89b011ae383d370c4" }
-      },
-      "parameters": {
-        "aoi": { "bbox": ["10.40", "51.70", "10.60", "51.82"], "crs": "http://www.opengis.net/def/crs/OGC/1.3/CRS84" },
-        "years": { "from": 2018, "to": 2025 },
-        "leafOnWindow": { "start": "06-01", "end": "08-31" },
-        "minCampaignCoverage": "0.90",
-        "referenceInventory": {
-          "id": "https://fri.example/inventories/harz-vitality-reference/2025",
-          "digest": { "algorithm": "sha-256", "value": "ed60a4fb125fc63cc7dca81e48d61ec89398009e9b462a01773fe8b11eea51dd" }
-        }
-      },
-      "executionStatus": "completed",
-      "value": { "type": "integer", "value": "167", "unit": "http://qudt.org/vocab/unit/NUM" },
-      "details": {
-        "perClass": { "0": "1184", "1": "862", "2": "431", "3": "167", "4": "512" },
-        "qualifyingCampaigns": ["2021-06", "2023-08", "2025-06"]
-      },
-      "evidence": ["summary"],
-      "limitations": ["Reference tree positions are confidential and not part of the evidence."]
-    }
-  ],
-  "evidence": [
-    {
-      "id": "summary",
-      "resource": {
-        "id": "https://frsl.example/assessments/2026-117/summary.pdf",
-        "digest": { "algorithm": "sha-256", "value": "893b03926ff477a50dfe5507da98347feee259438e490e3f4de26bd4bda54368" }
-      },
-      "href": "https://frsl.example/restricted/assessments/2026-117/summary.pdf",
-      "mediaType": "application/pdf",
-      "role": "result",
-      "description": "Assessment summary with campaign footprints and per-class tables; access restricted to the requesting party."
-    }
-  ]
-}
+    "href": "https://frsl.example/restricted/assessments/2026-117/summary.pdf",
+    "mediaType": "application/pdf",
+    "role": "result",
+    "description": "Assessment summary with campaign footprints and per-class tables; access restricted to the requesting party."
+  }
+]
 ```
 
-The credential around this body is built like R1's, with report id `https://frsl.example/reports/2026-117`, issuer `https://frsl.example/issuer`, `validFrom` 2026-11-25T09:00:00Z and `validUntil` 2028-11-25T09:00:00Z. It is signed with the lab's key `#2026-a`.
+The credential is built like R1's, with report id `https://frsl.example/reports/2026-117`, issuer `https://frsl.example/issuer`, `validFrom` 2026-11-25T09:00:00Z and `validUntil` 2028-11-25T09:00:00Z. Its assessment is `earl:semiAuto`, ran from 2026-11-19 to 2026-11-24 with two tools, and covers all four AOI requirements. It is signed with the lab's key `#2026-a`.
 
 The weakest class decides the value. Severely damaged but living trees (class 3) are rare, because spruce in that state tends to die within a season or two:
 
@@ -876,18 +531,15 @@ Some points about R2:
 
 ## 9 Step 8: Re-evaluation
 
-The agent creates a new request, `https://canopy.example/evaluations/2026-11-27-a`, at `evaluatedAt` 2026-11-27T08:00:00Z. It is identical to the first request except that `reportResources` now pins both R1 and R2:
+The agent creates a new request, `https://canopy.example/evaluations/2026-11-27-a`, at `evaluatedAt` 2026-11-27T08:00:00Z. It is identical to the first request except that `reportResources` now pins both R1 and R2 ([`2026-11-27-a.json`](../examples/tree-vitality-orthoimagery/requests/2026-11-27-a.json)):
 
 ```json
 "reportResources": [
   {
     "id": "https://geodata.example/off/reports/dop20-harz-2026-02-qa.jwt",
-    "digest": { "algorithm": "sha-256", "value": "737b8a1f74872c604331f5a0cf9532fcc85f2dc2e9c74c4cf61b35c82d3e191c" }
+    "digest": { "algorithm": "sha-256", "value": "024fb9a32f78be2eac8f73a07435a8cfaa16d0e7d07d014244e0c599944b6390" }
   },
-  {
-    "id": "https://frsl.example/reports/2026-117.jwt",
-    "digest": { "algorithm": "sha-256", "value": "0a70277847aa6969e0ed6331544bcff8542669fae61c52a4dd1945f17384ab9f" }
-  }
+  { "id": "https://frsl.example/reports/2026-117.jwt", "digest": { "algorithm": "sha-256", "value": "456bbf33a97273672b518552e958aaced92d71b9f30c175e8bfc86b3d761a612" } }
 ]
 ```
 
@@ -902,71 +554,26 @@ The first request and its decision stay as they were. A new decision does not re
 | `max-gap` | R2 `maxGap` | 2 years ≤ 3 years | PASS |
 | `representation` | R2 `representation` | 167 trees ≥ 150 trees | PASS |
 
-All six requirements pass, so the result is **FIT**.
+All six requirements pass, so the result is **FIT**. Two of the six requirement results, from the complete [`2026-11-27-a.json`](../examples/tree-vitality-orthoimagery/expected-decisions/2026-11-27-a.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://canopy.example/decisions/2026-11-27-a",
-  "request": {
-    "id": "https://canopy.example/evaluations/2026-11-27-a.json",
-    "digest": { "algorithm": "sha-256", "value": "65928f17b482c2d4ce83db66c7598f8865ab9bbb0bcf1e951ddd1ca4a6064af9" }
+"result": "FIT",
+"requirementResults": [
+  {
+    "id": "max-gap",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [{ "report": "https://frsl.example/reports/2026-117", "assertion": "maxGap", "predicate": "PASS" }],
+    "excludedTrace": []
   },
-  "evaluator": { "id": "https://canopy.example/agent/off-evaluator", "version": "0.3.2" },
-  "decidedAt": "2026-11-27T08:00:05Z",
-  "evaluationStatus": "completed",
-  "result": "FIT",
-  "requirementResults": [
-    {
-      "id": "coverage",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://frsl.example/reports/2026-117", "assertion": "coverage", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "gsd",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geodata.example/off/reports/dop20-harz-2026-02-qa", "assertion": "gsd", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "bands",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://geodata.example/off/reports/dop20-harz-2026-02-qa", "assertion": "bands", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "span",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://frsl.example/reports/2026-117", "assertion": "span", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "max-gap",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://frsl.example/reports/2026-117", "assertion": "maxGap", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "representation",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://frsl.example/reports/2026-117", "assertion": "representation", "predicate": "PASS" }],
-      "excludedTrace": []
-    }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "No revocation channel was checked."
-  ]
-}
+  {
+    "id": "representation",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [{ "report": "https://frsl.example/reports/2026-117", "assertion": "representation", "predicate": "PASS" }],
+    "excludedTrace": []
+  }
+]
 ```
 
 The decision is FIT *for this purpose, this snapshot, these reports, this trust policy and this evaluation time*. It does not say the imagery is good in general, and it does not say the reference labels are correct. The consortium's profile simply did not ask about label quality.
