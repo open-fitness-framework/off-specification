@@ -9,9 +9,14 @@ For every example directory with a ``src/manifest.json``, this script
 1. reads the human-edited sources in ``src/``,
 2. replaces ``@digest:<output path>`` with the SHA-256 of that output's bytes and
    ``@key:<name>.x`` / ``@key:<name>.y`` with the coordinates of a test key,
-3. writes every artifact as RFC 8785 JCS bytes (UTF-8, no BOM, no trailing newline),
-   signing report credentials as ES256 compact JWS with deterministic (RFC 6979) signatures,
+3. writes every JSON artifact as formatted JSON (UTF-8, two-space indentation, LF line ends,
+   one final newline) and signs report credentials as ES256 compact JWS with deterministic
+   (RFC 6979) signatures over the JCS (RFC 8785) form of the credential; the credential itself
+   is also written as formatted JSON (``credentialOutput``), so readers can see the payload,
 4. writes ``artifacts.json`` with ``id``, ``digest`` and ``path`` of every artifact.
+
+Digests cover the exact bytes of the files, whatever their formatting; verifiers must use the
+bytes as received (Section 8.1).
 
 The output is byte-reproducible. Signed reports (``"commit": false`` in the manifest) are not
 committed, because secret scanners treat any JWS as a token; this script regenerates them with
@@ -71,6 +76,10 @@ def sign_es256(key: ec.EllipticCurvePrivateKey, kid: str, credential: object) ->
     return signing_input + b"." + b64url(signature).encode("ascii")
 
 
+def formatted(document: object) -> bytes:
+    return (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
 def resolve(value: object, digests: dict[str, str], keys: dict[str, dict[str, str]]) -> object:
     if isinstance(value, dict):
         return {k: resolve(v, digests, keys) for k, v in value.items()}
@@ -91,7 +100,7 @@ def resolve(value: object, digests: dict[str, str], keys: dict[str, dict[str, st
     return value
 
 
-def build(example: Path) -> dict[Path, bytes]:
+def build(example: Path) -> tuple[dict[Path, bytes], dict[Path, bytes]]:
     src = example / "src"
     manifest = json.loads((src / "manifest.json").read_text(encoding="utf-8"))
     keys = {name: load_key(src / path) for name, path in manifest.get("keys", {}).items()}
@@ -112,8 +121,10 @@ def build(example: Path) -> dict[Path, bytes]:
                 continue  # depends on an artifact not built yet
             if "sign" in entry:
                 data = sign_es256(keys[entry["sign"]["key"]], entry["sign"]["kid"], document)
+                if "credentialOutput" in entry:
+                    files[example / entry["credentialOutput"]] = formatted(document)
             else:
-                data = rfc8785.dumps(document)
+                data = formatted(document)
             if entry.get("commit", True):
                 files[example / entry["output"]] = data
             else:
@@ -127,7 +138,7 @@ def build(example: Path) -> dict[Path, bytes]:
         if not progressed:
             raise SystemExit(f"{example.name}: unresolvable placeholders in {[e['source'] for e in pending]}")
     index.sort(key=lambda e: (e["id"], e["digest"]["value"]))
-    files[example / "artifacts.json"] = rfc8785.dumps({"artifacts": index})
+    files[example / "artifacts.json"] = formatted({"artifacts": index})
     return files, generated
 
 
