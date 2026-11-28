@@ -845,7 +845,9 @@ This example illustrates the semantics and is not a signed test vector or certif
 
 ## Appendix A Worked example (informative)
 
-This appendix shows the objects of the [Section 15.2](#152-illustrative-example-and-companion-status) example. All identifiers, digests and keys are illustrative. Definition and schema URIs on `example.org` stand for companion definitions that do not yet exist.
+This appendix shows the objects of the [Section 15.2](#152-illustrative-example-and-companion-status) example. Identifiers are illustrative, and definition and schema URIs on `example.org` stand for companion definitions that do not yet exist.
+
+The exact bytes of every OFF object of this appendix are in [`examples/appendix-a`](examples/appendix-a/): the two assertion definitions of [A.6](#a6-assertion-definitions), the profile, the trust policy, the request and the expected decision, with an artifact index `artifacts.json`. Each file is the RFC 8785 JCS form of the object shown here; the JSON below is formatted for reading. The signed report (`report.jwt`) is not committed, because secret scanners treat any JWS as a token: the published test-only key and a deterministic ECDSA signature (RFC 6979) reproduce exactly the bytes that A.4 pins, and the folder's build script generates them. Digests that pin these objects, and the key in A.3, are real: the report verifies with that key, and an evaluator can reproduce the decision in A.5 from the files. Digests of artifacts that are not included (schema, method, evidence log, asset snapshot) remain illustrative.
 
 ### A.1 Fitness profile
 
@@ -867,7 +869,7 @@ This appendix shows the objects of the [Section 15.2](#152-illustrative-example-
       "statement": {
         "definition": {
           "id": "https://defs.example.org/off/schema-conformity/1.0",
-          "digest": { "algorithm": "sha-256", "value": "5be516a6a8c62a9050c1df907e0a77f6558cf4ffc28638014cb3568a15490440" }
+          "digest": { "algorithm": "sha-256", "value": "134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18" }
         },
         "parameters": {
           "schema": {
@@ -887,7 +889,7 @@ This appendix shows the objects of the [Section 15.2](#152-illustrative-example-
       "statement": {
         "definition": {
           "id": "https://defs.example.org/off/attribute-completeness/1.0",
-          "digest": { "algorithm": "sha-256", "value": "9e340e47f8506722efb2eefaaa32318c642d6de205d78f2c06b2e82b14ff336a" }
+          "digest": { "algorithm": "sha-256", "value": "aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858" }
         },
         "parameters": { "attribute": "height" }
       },
@@ -956,7 +958,7 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
           "kind": "test",
           "definition": {
             "id": "https://defs.example.org/off/schema-conformity/1.0",
-            "digest": { "algorithm": "sha-256", "value": "5be516a6a8c62a9050c1df907e0a77f6558cf4ffc28638014cb3568a15490440" }
+            "digest": { "algorithm": "sha-256", "value": "134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18" }
           },
           "parameters": {
             "schema": {
@@ -973,7 +975,7 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
           "kind": "measurement",
           "definition": {
             "id": "https://defs.example.org/off/attribute-completeness/1.0",
-            "digest": { "algorithm": "sha-256", "value": "9e340e47f8506722efb2eefaaa32318c642d6de205d78f2c06b2e82b14ff336a" }
+            "digest": { "algorithm": "sha-256", "value": "aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858" }
           },
           "parameters": { "attribute": "height" },
           "executionStatus": "completed",
@@ -1022,19 +1024,19 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
           "key": {
             "kty": "EC",
             "crv": "P-256",
-            "x": "LXEWQrcmsEQBYnyp-6wy9chTD7GQPMTbAiWHF5IaSIE",
-            "y": "ofzkNjhU_4iM_0uOeHXWAMJoI5BBKoz3mzfQsRFIsPo"
+            "x": "_ePJJNc3HSoXfvJAumRUO6Dkm4soGS5wQMU9mfjRd5U",
+            "y": "VgToXFMh4gttIryeu2WZJilxNXcnKAIzC7Rv2G6k5Dg"
           }
         }
       ],
       "allowedDefinitions": [
         {
           "id": "https://defs.example.org/off/schema-conformity/1.0",
-          "digest": { "algorithm": "sha-256", "value": "5be516a6a8c62a9050c1df907e0a77f6558cf4ffc28638014cb3568a15490440" }
+          "digest": { "algorithm": "sha-256", "value": "134589377c58bfc13ea6687919fb27da474121ce8b0292a5751bec0ec8f46e18" }
         },
         {
           "id": "https://defs.example.org/off/attribute-completeness/1.0",
-          "digest": { "algorithm": "sha-256", "value": "9e340e47f8506722efb2eefaaa32318c642d6de205d78f2c06b2e82b14ff336a" }
+          "digest": { "algorithm": "sha-256", "value": "aaeec929b4eadaf05a7006739abbeec969668fc0e57a20737e38d3217f865858" }
         }
       ]
     }
@@ -1061,17 +1063,17 @@ The payload below is signed as described in [Section 8.1](#81-baseline-signature
   "purpose": "https://purposes.example.org/3d-city-model",
   "profile": {
     "id": "https://profiles.example.org/building-heights/1.0.0.json",
-    "digest": { "algorithm": "sha-256", "value": "d6b5ab221aa6de2df9a0becfda79cb1ff5f5ac1554182df0033321c884d96a1b" }
+    "digest": { "algorithm": "sha-256", "value": "b48a4864692df658f2512e14a1269fbef79b205212c2b0023779e32204221cb1" }
   },
   "trustPolicy": {
     "id": "https://city.example/policies/off/3.json",
-    "digest": { "algorithm": "sha-256", "value": "75c4cd563c5592346a6ad1c4cfb9e3fb8ed136ade9fe84e252b021250a97594d" }
+    "digest": { "algorithm": "sha-256", "value": "0db847c9f713397eda2183b30768264ffb9818db717c7fd358585fb1da23fe67" }
   },
   "evaluatedAt": "2026-11-28T12:00:00Z",
   "reportResources": [
     {
       "id": "https://validator.example/reports/2026-0042.jwt",
-      "digest": { "algorithm": "sha-256", "value": "10ebeffed48c60bc981fb1d91f598dd13bc1af601917fc1c32f6a48cef6a7678" }
+      "digest": { "algorithm": "sha-256", "value": "46ece303c177ddc962a3ad3e6424b45c5c30c5e27d96862b2503befe48837a24" }
     }
   ]
 }
@@ -1088,7 +1090,7 @@ The assessment ended 26 days before `evaluatedAt`, within both the profile's one
   "id": "https://city.example/decisions/2026-11-28-1",
   "request": {
     "id": "https://city.example/evaluations/2026-11-28-1.json",
-    "digest": { "algorithm": "sha-256", "value": "c6bf6e7fecbf7c6cfa11985641b7a3558d208a3c162f41e5f0c3ef0100badac5" }
+    "digest": { "algorithm": "sha-256", "value": "35c0d852940f7ecebd1816a86ba0cb7720dece6e54acf54f2512f3f11c12d214" }
   },
   "evaluator": { "id": "https://city.example/off-evaluator", "version": "0.3.0" },
   "decidedAt": "2026-11-28T12:00:03Z",
@@ -1119,6 +1121,106 @@ The assessment ended 26 days before `evaluatedAt`, within both the profile's one
     "Submitted-only evidence set; no discovery was performed.",
     "No revocation channel was checked."
   ]
+}
+```
+
+### A.6 Assertion definitions
+
+The schema-conformity criterion follows the pattern of [Section 7.2](#72-schema-conformity-pattern); the attribute-completeness metric is the illustrative height-completeness definition of [Section 7.3](#73-completeness-measurement-pattern).
+
+```json
+{
+  "specVersion": "0.3-draft",
+  "type": "AssertionDefinition",
+  "id": "https://defs.example.org/off/schema-conformity/1.0",
+  "version": "1.0.0",
+  "kind": "test",
+  "name": "Conformity of a snapshot to a pinned schema",
+  "assessedProperty": "Whether every feature of the snapshot conforms to the pinned schema, validated with the procedure named by the assessment method.",
+  "parameterSchema": {
+    "type": "object",
+    "required": [
+      "schema"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "schema": {
+        "type": "object",
+        "required": [
+          "id",
+          "digest"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "object",
+            "required": [
+              "algorithm",
+              "value"
+            ],
+            "properties": {
+              "algorithm": {
+                "const": "sha-256"
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "interpretation": "earl:passed if the validation procedure reports no error for any feature against the pinned schema; earl:failed if it reports at least one error. Warnings do not affect the outcome. A validator execution failure is not a failure of the data (Section 7.2).",
+  "indeterminateCases": [
+    "The validator cannot be executed or terminates abnormally: earl:cantTell with reason EXECUTION_ERROR.",
+    "The schema uses features the validator does not support: earl:cantTell with reason INCONCLUSIVE.",
+    "The snapshot contains no features: earl:inapplicable."
+  ]
+}
+```
+
+```json
+{
+  "specVersion": "0.3-draft",
+  "type": "AssertionDefinition",
+  "id": "https://defs.example.org/off/attribute-completeness/1.0",
+  "version": "1.0.0",
+  "kind": "measurement",
+  "name": "Attribute completeness",
+  "assessedProperty": "Share of eligible records whose named attribute is present and non-null.",
+  "parameterSchema": {
+    "type": "object",
+    "required": [
+      "attribute"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "attribute": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "interpretation": "The denominator is the number of eligible records; the numerator is the number of those records whose attribute is present and non-null. The value is numerator divided by denominator, truncated downward to 12 decimal places (Section 7.3).",
+  "indeterminateCases": [
+    "The snapshot contains no eligible record (zero denominator): inconclusive, no value.",
+    "The attribute cannot be read from the records: error, no value."
+  ],
+  "valueType": "decimal",
+  "unit": "http://qudt.org/vocab/unit/UNITLESS",
+  "range": {
+    "minimum": "0",
+    "maximum": "1"
+  },
+  "requiredDetails": {
+    "eligibleRecords": "Number of eligible records (denominator), as an integer string.",
+    "presentRecords": "Number of eligible records with a present, non-null value (numerator), as an integer string."
+  }
 }
 ```
 
