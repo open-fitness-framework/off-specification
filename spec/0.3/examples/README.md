@@ -7,6 +7,7 @@ This folder holds the exact bytes of the worked examples of the OFF 0.3 draft, s
 | [`appendix-a/`](appendix-a/) | [Appendix A](../open-fitness-framework-spec.md#appendix-a-worked-example-informative) of the specification: building heights for 3D city modelling |
 | [`inspire-road-network/`](inspire-road-network/) | Guide [Checking INSPIRE conformity of a road network](../guide/inspire-road-network.md): two snapshots, three reports, two decisions (NOT_FIT, FIT) |
 | [`tree-vitality-orthoimagery/`](tree-vitality-orthoimagery/) | Guide [Selecting orthoimagery for tree-vitality training data](../guide/tree-vitality-orthoimagery.md): two assets, three reports, three decisions (NOT_ASSESSABLE, NOT_FIT, FIT) |
+| [`clinical-trial-submission/`](clinical-trial-submission/) | Guide [Checking clinical trial data before an FDA submission](../guide/clinical-trial-submission.md): five reports, two decisions (NOT_ASSESSABLE, FIT) of an evaluator with E1, E2 and E4. Status lists, evidence files and four definitions are not included, so the decisions cannot be reproduced from the files; a core evaluator returns UNSUPPORTED_EXTENSION for both requests. |
 
 ## Layout of an example
 
