@@ -3,9 +3,11 @@
 **An end-to-end OFF example · Informative guide to [OFF 0.3 draft](../open-fitness-framework-spec.md)**
 
 > [!NOTE]
-> This guide is informative. It explains the specification by example and does not add requirements. The setting follows real practice for submitting study data to the US Food and Drug Administration (FDA): CDISC SDTM datasets with a Define-XML file, checked against the FDA's Technical Rejection Criteria, CDISC conformance rules and the FDA Business Rules. The regulatory facts are cited from the documents listed in [Sources](#sources). All organisations, people, URLs, identifiers, digests, keys and numbers are invented for illustration, and no real report or tool behaviour is claimed. An OFF decision does not mean that the FDA will accept a submission ([Section 1](../open-fitness-framework-spec.md#1-scope-and-draft-status)).
+> This guide is informative. It explains the specification by example and does not add requirements. The setting follows real practice for submitting study data to the US Food and Drug Administration (FDA): CDISC SDTM datasets with a Define-XML file, checked against the FDA's Technical Rejection Criteria, CDISC conformance rules and the FDA Business Rules. The regulatory facts are cited from the documents listed in [Sources](#sources). All organisations, people, URLs, identifiers and numbers are invented for illustration, and no real report or tool behaviour is claimed. An OFF decision does not mean that the FDA will accept a submission ([Section 1](../open-fitness-framework-spec.md#1-scope-and-draft-status)).
 
 Two earlier guides follow the same outline for geospatial data: [Selecting orthoimagery for tree-vitality training data](tree-vitality-orthoimagery.md) and [Checking INSPIRE conformity of a road network](inspire-road-network.md). This guide uses structured data and shows the parts of the specification they leave out: conflicting evidence, revocation, sampled coverage and evidence that must be retrievable.
+
+**The complete documents** of this example are in [`examples/clinical-trial-submission`](../examples/clinical-trial-submission/): the source-data error-rate definition, the profile, the trust policy, the five reports, both requests and both decisions, with an artifact index. Digests that pin these documents are real, and the signing keys are published there for testing only ([how](../examples/README.md)). The JSON in this guide shows the parts relevant to each step and links to the complete file. Not included are the other four definitions, the status lists and the evidence files, so their digests remain illustrative. The two decisions are therefore those of an evaluator that supports E1, E2 and E4, and they cannot be reproduced from the files alone. A core evaluator, which supports no extension, returns an evaluation error with UNSUPPORTED_EXTENSION for both requests ([Section 2.2](../open-fitness-framework-spec.md#22-optional-extensions)).
 
 ## Contents
 
@@ -47,7 +49,8 @@ sequenceDiagram
     participant RO as Regulatory operations agent<br/>(evaluator)
 
     WG->>WG: Publish five definitions
-    SP->>SP: Publish profile; lock database, sign attestation RL
+    SP->>SP: Publish profile
+    SP->>SP: Lock database, sign attestation RL
     RO->>RO: Set trust policy
     CRO->>CRO: Publish SDTM snapshot
     A->>A: Validate, sign report RA (27 errors)
@@ -124,7 +127,7 @@ One indeterminate case matters for this guide: if an engine cannot execute every
 
 ### The source-data error rate in full
 
-Accuracy against source documents cannot be checked by software alone. An auditor has to compare SDTM values with the documents at the sites, such as medical records and lab reports, and auditing every data point of 612 subjects is impractical. ICH E6(R3) explicitly allows checking data against source "on the basis of using samples" (Annex 1, 3.11.4.5.4). The definition therefore says how a sampled audit turns into one number, and what that number is when the audit is complete:
+Accuracy against source documents cannot be checked by software alone. An auditor has to compare SDTM values with the documents at the sites, such as medical records and lab reports, and auditing every data point of 612 subjects is impractical. ICH E6(R3) explicitly allows checking data against source "on the basis of using samples" (Annex 1, 3.11.4.5.4). The definition therefore says how a sampled audit turns into one number, and what that number is when the audit is complete ([`source-data-error-rate-1.0.json`](../examples/clinical-trial-submission/definitions/source-data-error-rate-1.0.json)):
 
 ```json
 {
@@ -140,19 +143,12 @@ Accuracy against source documents cannot be checked by software alone. An audito
     "required": ["criticalFields", "confidenceLevel"],
     "additionalProperties": false,
     "properties": {
-      "criticalFields": {
-        "type": "object",
-        "required": ["id", "digest"],
-        "properties": { "id": { "type": "string" }, "digest": { "type": "object" } }
-      },
+      "criticalFields": { "type": "object", "required": ["id", "digest"], "properties": { "id": { "type": "string" }, "digest": { "type": "object" } } },
       "confidenceLevel": { "type": "string", "pattern": "^0\\.[0-9]+$" }
     }
   },
   "interpretation": "The population is every critical data point, as listed in the pinned criticalFields document, of every subject in the snapshot. A data point is discrepant if its value differs from the source document after the normalisations listed in criticalFields. With complete coverage, the value is the number of discrepant data points divided by the population size. With sampled coverage, the audited data points are selected according to the pinned sampling plan, and the value is the one-sided upper confidence bound at confidenceLevel for the proportion of discrepant data points, computed with the exact Clopper-Pearson method and treating the audited data points as a simple random sample of the population. In both cases the value is rounded upward to six decimal places.",
-  "indeterminateCases": [
-    "No data point was audited: inconclusive, no value.",
-    "Source documents are unavailable for more than 5 % of the selected data points: inconclusive, no value."
-  ],
+  "indeterminateCases": ["No data point was audited: inconclusive, no value.", "Source documents are unavailable for more than 5 % of the selected data points: inconclusive, no value."],
   "valueType": "decimal",
   "unit": "http://qudt.org/vocab/unit/UNITLESS",
   "range": { "minimum": "0", "maximum": "1" },
@@ -191,124 +187,31 @@ The sponsor's standards team writes one profile for all NDA submissions of studi
 | `source-accuracy` | source-data-error-rate | critical-field list v3, confidence 0.95 | ≤ 0.005 |
 | `database-lock` | database-lock-attestation | none | passed |
 
-The `source-accuracy` requirement allows sampled coverage, which needs extension [E1](../open-fitness-framework-spec.md#451-extension-e1-selection-scopes-and-sampled-coverage). The profile therefore declares E1:
+The `source-accuracy` requirement allows sampled coverage, which needs extension [E1](../open-fitness-framework-spec.md#451-extension-e1-selection-scopes-and-sampled-coverage). The profile therefore declares E1. The declaration and the requirement that allows sampled coverage, from the complete [`profile.json`](../examples/clinical-trial-submission/profile.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessProfile",
-  "id": "https://aurelia-pharma.example/profiles/fda-sdtm-submission-readiness",
-  "version": "1.0.0",
-  "name": "SDTM submission readiness for FDA NDAs, studies starting after 15 March 2025",
-  "purpose": {
-    "id": "https://aurelia-pharma.example/purposes/fda-nda-sdtm-submission",
-    "description": "Submit SDTM tabulation data to the FDA as part of an NDA without technical rejection and with data that are conformant, accurate against source, and derived from a properly locked database. SDTMIG 3.4 and Define-XML 2.1. Not a statement that the FDA will accept the submission."
-  },
-  "requiredExtensions": ["https://www.open-fitness-framework.org/spec/0.3/extensions/E1"],
-  "requirements": [
-    {
-      "id": "trc-content",
-      "description": "Trial summary with study start date, demographics and define.xml are present (TRC rules 1734 and 1736).",
-      "statement": {
-        "definition": {
-          "id": "https://defs.subdata-wg.example/fda-trc-dataset-content/1.0",
-          "digest": { "algorithm": "sha-256", "value": "3160b1184b875132ad53b052936aab5c31393bcd6e2b68ea62b425974cc3546f" }
-        },
-        "parameters": {
-          "criteria": {
-            "id": "https://www.fda.gov/media/87056/download",
-            "digest": { "algorithm": "sha-256", "value": "b6b92b06a03c1e8d4aef61fa1cfd0d89142429c17825ee889603b7305553cefa" }
-          },
-          "rules": ["1734", "1736"],
-          "standard": "SDTM"
-        }
+"requiredExtensions": ["https://www.open-fitness-framework.org/spec/0.3/extensions/E1"],
+"requirements": [
+  {
+    "id": "source-accuracy",
+    "description": "The 95 % upper confidence bound of the critical-field error rate against source is at most 0.5 %.",
+    "statement": {
+      "definition": {
+        "id": "https://defs.subdata-wg.example/source-data-error-rate/1.0",
+        "digest": { "algorithm": "sha-256", "value": "f5c23e9c77ed9e6bbc0243b646f5bb5b3941b41549240be75e56478cc271a974" }
       },
-      "condition": { "operator": "eq", "expected": { "type": "boolean", "value": true } }
-    },
-    {
-      "id": "define-xml",
-      "description": "define.xml is valid against the Define-XML 2.1 schema.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.subdata-wg.example/define-xml-validity/1.0",
-          "digest": { "algorithm": "sha-256", "value": "520d93f515318c2cac24c0f45abb2c58586fc443bc9d846175339c8a8b805008" }
+      "parameters": {
+        "criticalFields": {
+          "id": "https://aurelia-pharma.example/standards/critical-fields/v3.json",
+          "digest": { "algorithm": "sha-256", "value": "71de39fdbce74d9a28590f10cd0f5a307c4697dd104a733d6ce0eebf073874f0" }
         },
-        "parameters": {
-          "schemaBundle": {
-            "id": "https://subdata-wg.example/bundles/define-xml-2.1-schemas.zip",
-            "digest": { "algorithm": "sha-256", "value": "a64ad23a42c6fbf46370831f0bd7fa1a209ab51d9108aa9844a55f63907d6f96" }
-          }
-        }
-      },
-      "condition": { "operator": "eq", "expected": { "type": "boolean", "value": true } }
-    },
-    {
-      "id": "conformance",
-      "description": "No error-level violations of the CDISC SDTMIG 3.4 conformance rules and the FDA Business Rules v1.5.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.subdata-wg.example/conformance-rule-violations/1.0",
-          "digest": { "algorithm": "sha-256", "value": "311291e7e84c68f5b29339e499ea3af8aeb77baf97a019ae156553a2f938c9d7" }
-        },
-        "parameters": {
-          "ruleSets": [
-            {
-              "id": "https://subdata-wg.example/rulesets/cdisc-sdtmig-3.4-conformance-2026-11.json",
-              "digest": { "algorithm": "sha-256", "value": "9518e4cdb1c45c8378cef3f4ae2e879a452ed0cbf2061ec8b97ad3bae83ad4ec" }
-            },
-            {
-              "id": "https://subdata-wg.example/rulesets/fda-business-rules-1.5-sdtm-2026-11.json",
-              "digest": { "algorithm": "sha-256", "value": "cc4d878dd469d2f400f94e530ee0b5b01b45f85d30e8fdb2b0482d4748e480df" }
-            }
-          ],
-          "terminology": {
-            "id": "https://subdata-wg.example/terminology/cdisc-ct-sdtm-2026-q3.json",
-            "digest": { "algorithm": "sha-256", "value": "bc8ff968d0f57a15afbf965b9f4540e75e63a72b4e97ee2668467dca36dcc49c" }
-          },
-          "minimumSeverity": "error"
-        }
-      },
-      "condition": {
-        "operator": "eq",
-        "expected": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" }
+        "confidenceLevel": "0.95"
       }
     },
-    {
-      "id": "source-accuracy",
-      "description": "The 95 % upper confidence bound of the critical-field error rate against source is at most 0.5 %.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.subdata-wg.example/source-data-error-rate/1.0",
-          "digest": { "algorithm": "sha-256", "value": "44ec192ebd7e1375e239298776dee843aa3161e811e68e60194eda56952d36e1" }
-        },
-        "parameters": {
-          "criticalFields": {
-            "id": "https://aurelia-pharma.example/standards/critical-fields/v3.json",
-            "digest": { "algorithm": "sha-256", "value": "71de39fdbce74d9a28590f10cd0f5a307c4697dd104a733d6ce0eebf073874f0" }
-          },
-          "confidenceLevel": "0.95"
-        }
-      },
-      "condition": {
-        "operator": "lte",
-        "expected": { "type": "decimal", "value": "0.005", "unit": "http://qudt.org/vocab/unit/UNITLESS" }
-      },
-      "evidence": { "allowedCoverage": ["complete", "sampled"] }
-    },
-    {
-      "id": "database-lock",
-      "description": "Data management attests a documented database lock from which the snapshot derives.",
-      "statement": {
-        "definition": {
-          "id": "https://defs.subdata-wg.example/database-lock-attestation/1.0",
-          "digest": { "algorithm": "sha-256", "value": "459fdcbd4d0feac1550c80ab87125670baca6676063923891feac51879cd9d2a" }
-        },
-        "parameters": {}
-      },
-      "condition": { "operator": "eq", "expected": { "type": "boolean", "value": true } }
-    }
-  ]
-}
+    "condition": { "operator": "lte", "expected": { "type": "decimal", "value": "0.005", "unit": "http://qudt.org/vocab/unit/UNITLESS" } },
+    "evidence": { "allowedCoverage": ["complete", "sampled"] }
+  }
+]
 ```
 
 Three choices in this profile are worth noting:
@@ -334,79 +237,19 @@ The CRO is not a trusted issuer. It validates its own deliveries, but the sponso
 - **[E2](../open-fitness-framework-spec.md#531-extension-e2-retrievable-evidence):** `evidenceAccess` is `retrievable`. Every admitted record must reference evidence that the evaluator retrieves and digest-verifies. Regulatory operations wants to be able to see what a validator found, not just the count.
 - **[E4](../open-fitness-framework-spec.md#83-extension-e4-credential-status):** every report must carry a credential status (`allowNoCredentialStatus` is `false`), and status lists may be at most one day old. All four issuers republish their lists daily. A validator that discovers a bug must be able to withdraw its reports before they reach a submission.
 
+The policy's extension settings and limits; the four trusted issuers, each with its key and its definitions, are in the complete [`trust-policy.json`](../examples/clinical-trial-submission/trust-policy.json):
+
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "TrustPolicy",
-  "id": "https://aurelia-pharma.example/policies/regulatory-submission",
-  "version": "4",
-  "requiredExtensions": [
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E1",
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E2",
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E4"
-  ],
-  "trustedIssuers": [
-    {
-      "issuer": "https://conformiq.example/issuer",
-      "keys": [
-        {
-          "id": "https://conformiq.example/issuer#2026",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "Lg_7JW3CACek0eRrlBRkFT7wEj4detbncRvBLCCCIW0", "y": "8b0HXVBjqEklbxe7YbAivLy3FY2EevV888iWKlb8opM" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.subdata-wg.example/fda-trc-dataset-content/1.0", "digest": { "algorithm": "sha-256", "value": "3160b1184b875132ad53b052936aab5c31393bcd6e2b68ea62b425974cc3546f" } },
-        { "id": "https://defs.subdata-wg.example/define-xml-validity/1.0", "digest": { "algorithm": "sha-256", "value": "520d93f515318c2cac24c0f45abb2c58586fc443bc9d846175339c8a8b805008" } },
-        { "id": "https://defs.subdata-wg.example/conformance-rule-violations/1.0", "digest": { "algorithm": "sha-256", "value": "311291e7e84c68f5b29339e499ea3af8aeb77baf97a019ae156553a2f938c9d7" } }
-      ]
-    },
-    {
-      "issuer": "https://corecheck.example/issuer",
-      "keys": [
-        {
-          "id": "https://corecheck.example/issuer#svc-1",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "IbKsYV46cSoEEaTJyK--HhSkwgAq2VD17BTP0TPi32s", "y": "J66LF_RQN6e048YlEk_mhuiuCamxpQDt8EnyMRPUaR8" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.subdata-wg.example/conformance-rule-violations/1.0", "digest": { "algorithm": "sha-256", "value": "311291e7e84c68f5b29339e499ea3af8aeb77baf97a019ae156553a2f938c9d7" } }
-      ]
-    },
-    {
-      "issuer": "https://clinaudit.example/issuer",
-      "keys": [
-        {
-          "id": "https://clinaudit.example/issuer#audit-2026",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "UslRYPNoQGyBhgpb2893FmiRXv6hi6ZMK6-pqBc0ZbA", "y": "hGwjSEZ_HobOugIY4DpyaWJProf5P3hpOfvCx-A2YQM" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.subdata-wg.example/source-data-error-rate/1.0", "digest": { "algorithm": "sha-256", "value": "44ec192ebd7e1375e239298776dee843aa3161e811e68e60194eda56952d36e1" } }
-      ]
-    },
-    {
-      "issuer": "https://aurelia-pharma.example/data-management",
-      "keys": [
-        {
-          "id": "https://aurelia-pharma.example/data-management#dm-1",
-          "algorithm": "ES256",
-          "key": { "kty": "EC", "crv": "P-256", "x": "ku4z2zzJ8yEqtJJsDiEfvp1W-vlgEkWDo9WCM0CEUak", "y": "JWk0xJheJTJmRvGr76XqYZ7e0E74KuRCU8leWsX9Isk" }
-        }
-      ],
-      "allowedDefinitions": [
-        { "id": "https://defs.subdata-wg.example/database-lock-attestation/1.0", "digest": { "algorithm": "sha-256", "value": "459fdcbd4d0feac1550c80ab87125670baca6676063923891feac51879cd9d2a" } }
-      ]
-    }
-  ],
-  "maxAssessmentAgeSeconds": 15552000,
-  "allowedCoverage": ["complete", "sampled"],
-  "evidenceAccess": "retrievable",
-  "allowNoCredentialStatus": false,
-  "maxStatusAgeSeconds": 86400
-}
+"requiredExtensions": [
+  "https://www.open-fitness-framework.org/spec/0.3/extensions/E1",
+  "https://www.open-fitness-framework.org/spec/0.3/extensions/E2",
+  "https://www.open-fitness-framework.org/spec/0.3/extensions/E4"
+],
+"maxAssessmentAgeSeconds": 15552000,
+"allowedCoverage": ["complete", "sampled"],
+"evidenceAccess": "retrievable",
+"allowNoCredentialStatus": false,
+"maxStatusAgeSeconds": 86400
 ```
 
 ### Retrievable evidence without patient data
@@ -439,147 +282,25 @@ The snapshot contains 27 dates of reduced precision: 19 adverse-event start date
 
 ### Report RA: ConformIQ
 
-The CRO orders a validation from ConformIQ, which runs its validator version 9.2.0 on the snapshot and checks three of the five requirements. Below is the complete credential. It carries a `credentialStatus` entry, which points to position 4183 of ConformIQ's revocation list for November 2026. The report body therefore declares E4.
+The CRO orders a validation from ConformIQ, which runs its validator version 9.2.0 on the snapshot and checks three of the five requirements. The complete credential is [`conformiq-2026-11-0917.credential.json`](../examples/clinical-trial-submission/reports/conformiq-2026-11-0917.credential.json): three records (`trc` and `define` passed, `conformance` with 27 violations) and one evidence item with the rule-level results. It carries a `credentialStatus` entry, which points to position 4183 of ConformIQ's revocation list for November 2026, so the report body declares E4. The top level of the credential:
 
 ```json
-{
-  "@context": [
-    "https://www.w3.org/ns/credentials/v2",
-    {
-      "OffFitnessReportCredential": "https://www.open-fitness-framework.org/spec/0.3/FitnessReportCredential",
-      "OffAssetSnapshot": "https://www.open-fitness-framework.org/spec/0.3/AssetSnapshot",
-      "offReport": { "@id": "https://www.open-fitness-framework.org/spec/0.3/report", "@type": "@json" }
-    }
-  ],
-  "id": "https://conformiq.example/reports/2026-11-0917",
-  "type": ["VerifiableCredential", "OffFitnessReportCredential"],
-  "issuer": "https://conformiq.example/issuer",
-  "validFrom": "2026-11-09T14:00:00Z",
-  "validUntil": "2027-05-09T14:00:00Z",
-  "credentialStatus": {
-    "id": "https://conformiq.example/status/2026-11#4183",
-    "type": "BitstringStatusListEntry",
-    "statusPurpose": "revocation",
-    "statusListIndex": "4183",
-    "statusListCredential": "https://conformiq.example/status/2026-11"
-  },
-  "credentialSubject": {
-    "id": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/snapshots/2026-11-05",
-    "type": "OffAssetSnapshot",
-    "offReport": {
-      "specVersion": "0.3-draft",
-      "requiredExtensions": ["https://www.open-fitness-framework.org/spec/0.3/extensions/E4"],
-      "subject": {
-        "assetId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm",
-        "representationId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/xpt-define-2.1",
-        "snapshotId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/snapshots/2026-11-05",
-        "digestKind": "manifest",
-        "digest": { "algorithm": "sha-256", "value": "02168875c57649862a042a02a1d1671e987e48a17367aabbbd64eaa2e003ee52" }
-      },
-      "scope": { "kind": "whole" },
-      "coverage": { "kind": "complete" },
-      "issuedAt": "2026-11-09T14:00:00Z",
-      "assessment": {
-        "id": "https://conformiq.example/runs/2026-11-0917",
-        "operator": "https://conformiq.example/issuer",
-        "mode": "earl:automatic",
-        "method": {
-          "id": "https://conformiq.example/methods/fda-sdtm-submission/9.2",
-          "digest": { "algorithm": "sha-256", "value": "399cd917420554debbe78abc68b12e4a2ac958bfba0163f323eef2e1f658d2f2" }
-        },
-        "endedAt": "2026-11-09T11:42:00Z",
-        "tools": [{ "id": "https://conformiq.example/tools/validator", "version": "9.2.0" }]
-      },
-      "assertions": [
-        {
-          "id": "trc",
-          "kind": "test",
-          "definition": {
-            "id": "https://defs.subdata-wg.example/fda-trc-dataset-content/1.0",
-            "digest": { "algorithm": "sha-256", "value": "3160b1184b875132ad53b052936aab5c31393bcd6e2b68ea62b425974cc3546f" }
-          },
-          "parameters": {
-            "criteria": {
-              "id": "https://www.fda.gov/media/87056/download",
-              "digest": { "algorithm": "sha-256", "value": "b6b92b06a03c1e8d4aef61fa1cfd0d89142429c17825ee889603b7305553cefa" }
-            },
-            "rules": ["1734", "1736"],
-            "standard": "SDTM"
-          },
-          "result": { "outcome": "earl:passed" },
-          "details": { "studyStartDate": "2025-06-09" },
-          "evidence": ["results"],
-          "limitations": []
-        },
-        {
-          "id": "define",
-          "kind": "test",
-          "definition": {
-            "id": "https://defs.subdata-wg.example/define-xml-validity/1.0",
-            "digest": { "algorithm": "sha-256", "value": "520d93f515318c2cac24c0f45abb2c58586fc443bc9d846175339c8a8b805008" }
-          },
-          "parameters": {
-            "schemaBundle": {
-              "id": "https://subdata-wg.example/bundles/define-xml-2.1-schemas.zip",
-              "digest": { "algorithm": "sha-256", "value": "a64ad23a42c6fbf46370831f0bd7fa1a209ab51d9108aa9844a55f63907d6f96" }
-            }
-          },
-          "result": { "outcome": "earl:passed" },
-          "evidence": ["results"],
-          "limitations": []
-        },
-        {
-          "id": "conformance",
-          "kind": "measurement",
-          "definition": {
-            "id": "https://defs.subdata-wg.example/conformance-rule-violations/1.0",
-            "digest": { "algorithm": "sha-256", "value": "311291e7e84c68f5b29339e499ea3af8aeb77baf97a019ae156553a2f938c9d7" }
-          },
-          "parameters": {
-            "ruleSets": [
-              {
-                "id": "https://subdata-wg.example/rulesets/cdisc-sdtmig-3.4-conformance-2026-11.json",
-                "digest": { "algorithm": "sha-256", "value": "9518e4cdb1c45c8378cef3f4ae2e879a452ed0cbf2061ec8b97ad3bae83ad4ec" }
-              },
-              {
-                "id": "https://subdata-wg.example/rulesets/fda-business-rules-1.5-sdtm-2026-11.json",
-                "digest": { "algorithm": "sha-256", "value": "cc4d878dd469d2f400f94e530ee0b5b01b45f85d30e8fdb2b0482d4748e480df" }
-              }
-            ],
-            "terminology": {
-              "id": "https://subdata-wg.example/terminology/cdisc-ct-sdtm-2026-q3.json",
-              "digest": { "algorithm": "sha-256", "value": "bc8ff968d0f57a15afbf965b9f4540e75e63a72b4e97ee2668467dca36dcc49c" }
-            },
-            "minimumSeverity": "error"
-          },
-          "executionStatus": "completed",
-          "value": { "type": "integer", "value": "27", "unit": "http://qudt.org/vocab/unit/NUM" },
-          "details": { "rulesEvaluated": "684", "rulesViolated": "1", "violations": "27" },
-          "evidence": ["results"],
-          "limitations": []
-        }
-      ],
-      "evidence": [
-        {
-          "id": "results",
-          "resource": {
-            "id": "https://conformiq.example/runs/2026-11-0917/rule-results.json",
-            "digest": { "algorithm": "sha-256", "value": "af8f3a78784497bfea01f399f15684afa6800fb03a51a9f709ffaeda2f33fb94" }
-          },
-          "href": "https://conformiq.example/runs/2026-11-0917/rule-results.json",
-          "mediaType": "application/json",
-          "role": "result",
-          "description": "Rule-level results: for each violated rule the dataset, variable, count and up to five example values; no subject identifiers."
-        }
-      ]
-    }
-  }
+"id": "https://conformiq.example/reports/2026-11-0917",
+"issuer": "https://conformiq.example/issuer",
+"validFrom": "2026-11-09T14:00:00Z",
+"validUntil": "2027-05-09T14:00:00Z",
+"credentialStatus": {
+  "id": "https://conformiq.example/status/2026-11#4183",
+  "type": "BitstringStatusListEntry",
+  "statusPurpose": "revocation",
+  "statusListIndex": "4183",
+  "statusListCredential": "https://conformiq.example/status/2026-11"
 }
 ```
 
 ### Report RC: CoreCheck
 
-CoreCheck runs the CDISC CORE engine on the same snapshot, with the same pinned rule sets and terminology. Its report has one record, with the same definition and parameters as RA's `conformance` record, and the value 0:
+CoreCheck runs the CDISC CORE engine on the same snapshot, with the same pinned rule sets and terminology. Its report, [`corecheck-aur-301-2026-11-10.credential.json`](../examples/clinical-trial-submission/reports/corecheck-aur-301-2026-11-10.credential.json), has one record, with the same definition and parameters as RA's `conformance` record, and the value 0:
 
 ```json
 {
@@ -622,103 +343,70 @@ ClinAudit audits the snapshot against source documents. Its sampling plan select
 
 ![Left: 8 of 41 sites selected for the audit. Right: the observed error rate of 0.15 %, its 95 % upper bound of 0.27 % and the profile's maximum of 0.5 %.](figures/clinical-trial-sampled-audit.svg)
 
-Because only a sample was examined, the report states sampled coverage with the pinned sampling plan and declares E1 ([Section 4.5.1](../open-fitness-framework-spec.md#451-extension-e1-selection-scopes-and-sampled-coverage)). All records of a report share its coverage ([Section 6.2](../open-fitness-framework-spec.md#62-report-body-and-assessment)), so the audit is a report of its own. The report body:
+Because only a sample was examined, the report states sampled coverage with the pinned sampling plan and declares E1 ([Section 4.5.1](../open-fitness-framework-spec.md#451-extension-e1-selection-scopes-and-sampled-coverage)). All records of a report share its coverage ([Section 6.2](../open-fitness-framework-spec.md#62-report-body-and-assessment)), so the audit is a report of its own. From the complete [`clinaudit-aur-301-2026-11.credential.json`](../examples/clinical-trial-submission/reports/clinaudit-aur-301-2026-11.credential.json), the extension declaration, the sampled coverage, the record and the evidence:
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "requiredExtensions": [
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E1",
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E4"
-  ],
-  "subject": {
-    "assetId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm",
-    "representationId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/xpt-define-2.1",
-    "snapshotId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/snapshots/2026-11-05",
-    "digestKind": "manifest",
-    "digest": { "algorithm": "sha-256", "value": "02168875c57649862a042a02a1d1671e987e48a17367aabbbd64eaa2e003ee52" }
-  },
-  "scope": { "kind": "whole" },
-  "coverage": {
-    "kind": "sampled",
-    "samplingPlan": {
+"requiredExtensions": ["https://www.open-fitness-framework.org/spec/0.3/extensions/E1", "https://www.open-fitness-framework.org/spec/0.3/extensions/E4"],
+"coverage": {
+  "kind": "sampled",
+  "samplingPlan": {
+    "id": "https://clinaudit.example/plans/aur-301-sdv-2026-11.json",
+    "digest": { "algorithm": "sha-256", "value": "1c141791791217004e07543d6ba4600134d146c96f7a5fe7ae43f738b52b59b0" }
+  }
+},
+"assertions": [
+  {
+    "id": "errorRate",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.subdata-wg.example/source-data-error-rate/1.0",
+      "digest": { "algorithm": "sha-256", "value": "f5c23e9c77ed9e6bbc0243b646f5bb5b3941b41549240be75e56478cc271a974" }
+    },
+    "parameters": {
+      "criticalFields": {
+        "id": "https://aurelia-pharma.example/standards/critical-fields/v3.json",
+        "digest": { "algorithm": "sha-256", "value": "71de39fdbce74d9a28590f10cd0f5a307c4697dd104a733d6ce0eebf073874f0" }
+      },
+      "confidenceLevel": "0.95"
+    },
+    "executionStatus": "completed",
+    "value": { "type": "decimal", "value": "0.002738", "unit": "http://qudt.org/vocab/unit/UNITLESS" },
+    "details": { "dataPointsAudited": "4800", "discrepancies": "7", "observedRate": "0.001459", "sitesAudited": "8", "subjectsAudited": "60" },
+    "evidence": ["plan", "summary"],
+    "limitations": []
+  }
+],
+"evidence": [
+  {
+    "id": "plan",
+    "resource": {
       "id": "https://clinaudit.example/plans/aur-301-sdv-2026-11.json",
       "digest": { "algorithm": "sha-256", "value": "1c141791791217004e07543d6ba4600134d146c96f7a5fe7ae43f738b52b59b0" }
-    }
-  },
-  "issuedAt": "2026-11-12T16:00:00Z",
-  "assessment": {
-    "id": "https://clinaudit.example/audits/aur-301-2026-11",
-    "operator": "https://clinaudit.example/issuer",
-    "mode": "earl:semiAuto",
-    "method": {
-      "id": "https://clinaudit.example/methods/source-data-audit/4",
-      "digest": { "algorithm": "sha-256", "value": "7f9f485236c20b8e02d11d17ce635d19b50655b460483273058cf00199bdc15e" }
     },
-    "startedAt": "2026-11-06T08:00:00Z",
-    "endedAt": "2026-11-11T17:30:00Z",
-    "tools": [{ "id": "https://clinaudit.example/tools/audit-workbench", "version": "5.1" }]
+    "href": "https://clinaudit.example/plans/aur-301-sdv-2026-11.json",
+    "mediaType": "application/json",
+    "role": "method",
+    "description": "Sampling plan: sites by probability proportional to enrolment, subjects at random within sites, random seed."
   },
-  "assertions": [
-    {
-      "id": "errorRate",
-      "kind": "measurement",
-      "definition": {
-        "id": "https://defs.subdata-wg.example/source-data-error-rate/1.0",
-        "digest": { "algorithm": "sha-256", "value": "44ec192ebd7e1375e239298776dee843aa3161e811e68e60194eda56952d36e1" }
-      },
-      "parameters": {
-        "criticalFields": {
-          "id": "https://aurelia-pharma.example/standards/critical-fields/v3.json",
-          "digest": { "algorithm": "sha-256", "value": "71de39fdbce74d9a28590f10cd0f5a307c4697dd104a733d6ce0eebf073874f0" }
-        },
-        "confidenceLevel": "0.95"
-      },
-      "executionStatus": "completed",
-      "value": { "type": "decimal", "value": "0.002738", "unit": "http://qudt.org/vocab/unit/UNITLESS" },
-      "details": {
-        "dataPointsAudited": "4800",
-        "discrepancies": "7",
-        "observedRate": "0.001459",
-        "sitesAudited": "8",
-        "subjectsAudited": "60"
-      },
-      "evidence": ["plan", "summary"],
-      "limitations": []
-    }
-  ],
-  "evidence": [
-    {
-      "id": "plan",
-      "resource": {
-        "id": "https://clinaudit.example/plans/aur-301-sdv-2026-11.json",
-        "digest": { "algorithm": "sha-256", "value": "1c141791791217004e07543d6ba4600134d146c96f7a5fe7ae43f738b52b59b0" }
-      },
-      "href": "https://clinaudit.example/plans/aur-301-sdv-2026-11.json",
-      "mediaType": "application/json",
-      "role": "method",
-      "description": "Sampling plan: sites by probability proportional to enrolment, subjects at random within sites, random seed."
+  {
+    "id": "summary",
+    "resource": {
+      "id": "https://clinaudit.example/audits/aur-301-2026-11/summary.json",
+      "digest": { "algorithm": "sha-256", "value": "29949ed4f6ac1f7d70e52c3fe3282f9feaf5aa604dd6f05d7255bd3144808cec" }
     },
-    {
-      "id": "summary",
-      "resource": {
-        "id": "https://clinaudit.example/audits/aur-301-2026-11/summary.json",
-        "digest": { "algorithm": "sha-256", "value": "29949ed4f6ac1f7d70e52c3fe3282f9feaf5aa604dd6f05d7255bd3144808cec" }
-      },
-      "href": "https://clinaudit.example/audits/aur-301-2026-11/summary.json",
-      "mediaType": "application/json",
-      "role": "result",
-      "description": "Discrepancies per critical field and per site; no subject identifiers."
-    }
-  ]
-}
+    "href": "https://clinaudit.example/audits/aur-301-2026-11/summary.json",
+    "mediaType": "application/json",
+    "role": "result",
+    "description": "Discrepancies per critical field and per site; no subject identifiers."
+  }
+]
 ```
 
 The value 0.002738 is the one-sided 95 % Clopper–Pearson upper bound for 7 discrepancies in 4,800 data points (0.0027374…), rounded upward to six decimal places. The sampling plan is both the coverage's `samplingPlan` and an evidence item. As coverage, it says how the sample was drawn. As evidence, it is retrieved and digest-verified under E2 like any other item.
 
 ### Report RL: the database-lock attestation
 
-Aurelia Pharma's lead data manager signs the attestation through data management's issuer key. The assessment is `earl:manual` with an empty `tools` array, and the operator is the data manager in person:
+Aurelia Pharma's lead data manager signs the attestation through data management's issuer key. The assessment is `earl:manual` with an empty `tools` array, and the operator is the data manager in person. The record, from the complete [`data-management-aur-301-lock.credential.json`](../examples/clinical-trial-submission/reports/data-management-aur-301-lock.credential.json):
 
 ```json
 {
@@ -741,43 +429,30 @@ The rest of RL: report id `https://aurelia-pharma.example/data-management/report
 
 ## 7 Step 6: The first evaluation
 
-On 13 November, the regulatory operations agent has four reports for the snapshot and pins them in an evaluation request ([Section 9](../open-fitness-framework-spec.md#9-evaluation-requests)). The request declares the union of the profile's and policy's extensions:
+On 13 November, the regulatory operations agent has four reports for the snapshot and pins them in an evaluation request ([Section 9](../open-fitness-framework-spec.md#9-evaluation-requests)). The request declares the union of the profile's and policy's extensions. From the complete [`requests/aur-301-2026-11-13.json`](../examples/clinical-trial-submission/requests/aur-301-2026-11-13.json), which also carries the snapshot binding, the profile and the policy:
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "EvaluationRequest",
-  "id": "https://aurelia-pharma.example/regops/evaluations/aur-301-2026-11-13",
-  "subject": {
-    "assetId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm",
-    "representationId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/xpt-define-2.1",
-    "snapshotId": "https://data.aurelia-pharma.example/studies/AUR-301/sdtm/snapshots/2026-11-05",
-    "digestKind": "manifest",
-    "digest": { "algorithm": "sha-256", "value": "02168875c57649862a042a02a1d1671e987e48a17367aabbbd64eaa2e003ee52" }
+"evaluatedAt": "2026-11-13T09:00:00Z",
+"requiredExtensions": [
+  "https://www.open-fitness-framework.org/spec/0.3/extensions/E1",
+  "https://www.open-fitness-framework.org/spec/0.3/extensions/E2",
+  "https://www.open-fitness-framework.org/spec/0.3/extensions/E4"
+],
+"reportResources": [
+  { "id": "https://conformiq.example/reports/2026-11-0917.jwt", "digest": { "algorithm": "sha-256", "value": "f767aecd1121cd479ffc5257190d65b74a42912561c5f1799a68e2638c3337ec" } },
+  {
+    "id": "https://corecheck.example/reports/aur-301-2026-11-10.jwt",
+    "digest": { "algorithm": "sha-256", "value": "4db84a7c5bfd750c384d96725316cb0ba39103ec2d06159a44e086e3ebbaada3" }
   },
-  "scope": { "kind": "whole" },
-  "purpose": "https://aurelia-pharma.example/purposes/fda-nda-sdtm-submission",
-  "profile": {
-    "id": "https://aurelia-pharma.example/profiles/fda-sdtm-submission-readiness/1.0.0.json",
-    "digest": { "algorithm": "sha-256", "value": "4c921c4ecf505b71b7779652ce23208a342498a850fb047f6e974fb6f0b2f765" }
+  {
+    "id": "https://clinaudit.example/reports/aur-301-2026-11.jwt",
+    "digest": { "algorithm": "sha-256", "value": "41f5f5c10d2bf1ce0b45840a3a678a571d8f27cfe40b386e9385539b2ae7dbad" }
   },
-  "trustPolicy": {
-    "id": "https://aurelia-pharma.example/policies/regulatory-submission/4.json",
-    "digest": { "algorithm": "sha-256", "value": "eb0f1b6f0da87590179862ccb339ad397de228cff1ed452acc6cfca9efa9a8ae" }
-  },
-  "evaluatedAt": "2026-11-13T09:00:00Z",
-  "requiredExtensions": [
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E1",
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E2",
-    "https://www.open-fitness-framework.org/spec/0.3/extensions/E4"
-  ],
-  "reportResources": [
-    { "id": "https://conformiq.example/reports/2026-11-0917.jwt", "digest": { "algorithm": "sha-256", "value": "7af2aa643227577082caf3dc410756b3fa0d816e47ff155a64dfc31b87d7390d" } },
-    { "id": "https://corecheck.example/reports/aur-301-2026-11-10.jwt", "digest": { "algorithm": "sha-256", "value": "884b5772dee9ce392339b1c8e1430bd7aa3c37958ca1ca4cb5a0eb0b6c1c8903" } },
-    { "id": "https://clinaudit.example/reports/aur-301-2026-11.jwt", "digest": { "algorithm": "sha-256", "value": "fe470f012e21785a5cc4b968a55c1ae474ab4e1ed86636de9314080138ec0ef8" } },
-    { "id": "https://aurelia-pharma.example/data-management/reports/aur-301-lock.jwt", "digest": { "algorithm": "sha-256", "value": "54dc34cc58524c4915201900c557b9dd727dad557a97c2d1acc4d2bf4a742501" } }
-  ]
-}
+  {
+    "id": "https://aurelia-pharma.example/data-management/reports/aur-301-lock.jwt",
+    "digest": { "algorithm": "sha-256", "value": "7684b9cda612aa8243d648906eb405fe7eb615c406c7bbb5a89c6a9376373223" }
+  }
+]
 ```
 
 ### What the evaluator does
@@ -808,93 +483,33 @@ The conflict is the point of this step:
 
 ### Decision 1: NOT_ASSESSABLE
 
-The decision records the four status checks in `statusChecks` ([Section 11](../open-fitness-framework-spec.md#11-fitness-decisions)). Each entry pins the exact status-list bytes the evaluator read and when it retrieved them. If one of these reports were revoked later, a reader could still see that it was not revoked at the time of this decision.
+The decision records the four status checks in `statusChecks` ([Section 11](../open-fitness-framework-spec.md#11-fitness-decisions)). Each entry pins the exact status-list bytes the evaluator read and when it retrieved them. If one of these reports were revoked later, a reader could still see that it was not revoked at the time of this decision. The result, the conflicting requirement and the status check of RA, from the complete [`expected-decisions/aur-301-2026-11-13.json`](../examples/clinical-trial-submission/expected-decisions/aur-301-2026-11-13.json):
 
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://aurelia-pharma.example/regops/decisions/aur-301-2026-11-13",
-  "request": {
-    "id": "https://aurelia-pharma.example/regops/evaluations/aur-301-2026-11-13.json",
-    "digest": { "algorithm": "sha-256", "value": "1f5e8f3a3d2b48c0ac53013449faceb57c708fc06f24f18881c1e17bd727e802" }
-  },
-  "evaluator": { "id": "https://aurelia-pharma.example/regops/agent/off-evaluator", "version": "2.1.0" },
-  "decidedAt": "2026-11-13T09:00:21Z",
-  "evaluationStatus": "completed",
-  "result": "NOT_ASSESSABLE",
-  "requirementResults": [
-    {
-      "id": "trc-content",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://conformiq.example/reports/2026-11-0917", "assertion": "trc", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "define-xml",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://conformiq.example/reports/2026-11-0917", "assertion": "define", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "conformance",
-      "outcome": "CONFLICT",
-      "reasons": ["CONFLICTING_EVIDENCE"],
-      "acceptedTrace": [
-        { "report": "https://conformiq.example/reports/2026-11-0917", "assertion": "conformance", "predicate": "FAIL" },
-        { "report": "https://corecheck.example/reports/aur-301-2026-11-10", "assertion": "conformance", "predicate": "PASS" }
-      ],
-      "excludedTrace": []
-    },
-    {
-      "id": "source-accuracy",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://clinaudit.example/reports/aur-301-2026-11", "assertion": "errorRate", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "database-lock",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://aurelia-pharma.example/data-management/reports/aur-301-lock", "assertion": "lock", "predicate": "PASS" }],
-      "excludedTrace": []
+"result": "NOT_ASSESSABLE",
+"requirementResults": [
+  {
+    "id": "conformance",
+    "outcome": "CONFLICT",
+    "reasons": ["CONFLICTING_EVIDENCE"],
+    "acceptedTrace": [
+      { "report": "https://conformiq.example/reports/2026-11-0917", "assertion": "conformance", "predicate": "FAIL" },
+      { "report": "https://corecheck.example/reports/aur-301-2026-11-10", "assertion": "conformance", "predicate": "PASS" }
+    ],
+    "excludedTrace": []
+  }
+],
+"statusChecks": [
+  {
+    "report": "https://conformiq.example/reports/2026-11-0917",
+    "status": "clear",
+    "observedAt": "2026-11-13T08:59:40Z",
+    "statusList": {
+      "id": "https://conformiq.example/status/2026-11",
+      "digest": { "algorithm": "sha-256", "value": "379d6db4190c550a04efe33b86f75f75638047572704855e6282e347d48158d2" }
     }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "source-accuracy rests on a sampled audit; the evaluator does not reassess the sampling plan or the estimate."
-  ],
-  "statusChecks": [
-    {
-      "report": "https://conformiq.example/reports/2026-11-0917",
-      "status": "clear",
-      "observedAt": "2026-11-13T08:59:40Z",
-      "statusList": { "id": "https://conformiq.example/status/2026-11", "digest": { "algorithm": "sha-256", "value": "379d6db4190c550a04efe33b86f75f75638047572704855e6282e347d48158d2" } }
-    },
-    {
-      "report": "https://corecheck.example/reports/aur-301-2026-11-10",
-      "status": "clear",
-      "observedAt": "2026-11-13T08:59:41Z",
-      "statusList": { "id": "https://corecheck.example/status/1", "digest": { "algorithm": "sha-256", "value": "6c2e67057f4cb1035ef395751396deb5d0efa1438c554a75d6028c965525930a" } }
-    },
-    {
-      "report": "https://clinaudit.example/reports/aur-301-2026-11",
-      "status": "clear",
-      "observedAt": "2026-11-13T08:59:41Z",
-      "statusList": { "id": "https://clinaudit.example/status/2026", "digest": { "algorithm": "sha-256", "value": "04fcc86f70d68366220aeea4e878c41953e57c6ed4a831454b7400f516eda0b3" } }
-    },
-    {
-      "report": "https://aurelia-pharma.example/data-management/reports/aur-301-lock",
-      "status": "clear",
-      "observedAt": "2026-11-13T08:59:42Z",
-      "statusList": { "id": "https://aurelia-pharma.example/data-management/status/1", "digest": { "algorithm": "sha-256", "value": "efa4b82283210ac96cde5fb03d1679b6f1f1634f97561f6f9323a9850291ed05" } }
-    }
-  ]
-}
+  }
+]
 ```
 
 The limitation about sampling is not required, but it states a material bound of the decision ([Section 11](../open-fitness-framework-spec.md#11-fitness-decisions)): the evaluator admitted an estimate whose quality depends on a plan that it only digest-verified. The decision no longer says that no revocation channel was checked, because one was.
@@ -908,41 +523,55 @@ SDTM allows such dates. ISO 8601 permits reduced precision, and the SDTMIG uses 
 ConformIQ then does two things:
 
 - **It revokes RA.** On 18 November it sets bit 4183 in its revocation list and republishes the list ([Section 8.3](../open-fitness-framework-spec.md#83-extension-e4-credential-status)). It also revokes every other report produced with 9.2.0 that contains a date violation, and notifies the customers concerned. Revocation applies to the whole credential, so RA's correct `trc` and `define` records are withdrawn as well.
-- **It issues a corrected report, RA2.** Validator 9.2.1 runs on the unchanged snapshot. RA2 has a new report id, as [Section 10.2](../open-fitness-framework-spec.md#102-authenticate-reports-and-check-identity) requires, and names RA in the new informative `corrects` field. All three records are present again; `conformance` is now 0.
+- **It issues a corrected report, RA2.** Validator 9.2.1 runs on the unchanged snapshot. RA2 has a new report id, as [Section 10.2](../open-fitness-framework-spec.md#102-authenticate-reports-and-check-identity) requires, and names RA in the new informative `corrects` field. All three records are present again; `conformance` is now 0. From the complete [`conformiq-2026-11-1288.credential.json`](../examples/clinical-trial-submission/reports/conformiq-2026-11-1288.credential.json), the parts of the report body that differ from RA, and the corrected record:
 
 ```json
-"offReport": {
-  "specVersion": "0.3-draft",
-  "requiredExtensions": ["https://www.open-fitness-framework.org/spec/0.3/extensions/E4"],
-  "corrects": "https://conformiq.example/reports/2026-11-0917",
-  "subject": { "...": "snapshot 2026-11-05, as in RA" },
-  "scope": { "kind": "whole" },
-  "coverage": { "kind": "complete" },
-  "issuedAt": "2026-11-19T10:00:00Z",
-  "assessment": {
-    "id": "https://conformiq.example/runs/2026-11-1288",
-    "operator": "https://conformiq.example/issuer",
-    "mode": "earl:automatic",
-    "method": {
-      "id": "https://conformiq.example/methods/fda-sdtm-submission/9.2",
-      "digest": { "algorithm": "sha-256", "value": "399cd917420554debbe78abc68b12e4a2ac958bfba0163f323eef2e1f658d2f2" }
-    },
-    "endedAt": "2026-11-19T09:12:00Z",
-    "tools": [{ "id": "https://conformiq.example/tools/validator", "version": "9.2.1" }]
+"requiredExtensions": ["https://www.open-fitness-framework.org/spec/0.3/extensions/E4"],
+"corrects": "https://conformiq.example/reports/2026-11-0917",
+"issuedAt": "2026-11-19T10:00:00Z",
+"assessment": {
+  "id": "https://conformiq.example/runs/2026-11-1288",
+  "operator": "https://conformiq.example/issuer",
+  "mode": "earl:automatic",
+  "method": {
+    "id": "https://conformiq.example/methods/fda-sdtm-submission/9.2",
+    "digest": { "algorithm": "sha-256", "value": "399cd917420554debbe78abc68b12e4a2ac958bfba0163f323eef2e1f658d2f2" }
   },
-  "assertions": [
-    { "id": "trc", "...": "as in RA, earl:passed" },
-    { "id": "define", "...": "as in RA, earl:passed" },
-    {
-      "id": "conformance",
-      "...": "definition and parameters as in RA",
-      "executionStatus": "completed",
-      "value": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" },
-      "details": { "rulesEvaluated": "684", "rulesViolated": "0", "violations": "0" }
-    }
-  ],
-  "evidence": [{ "id": "results", "...": "https://conformiq.example/runs/2026-11-1288/rule-results.json" }]
-}
+  "endedAt": "2026-11-19T09:12:00Z",
+  "tools": [{ "id": "https://conformiq.example/tools/validator", "version": "9.2.1" }]
+},
+"assertions": [
+  {
+    "id": "conformance",
+    "kind": "measurement",
+    "definition": {
+      "id": "https://defs.subdata-wg.example/conformance-rule-violations/1.0",
+      "digest": { "algorithm": "sha-256", "value": "311291e7e84c68f5b29339e499ea3af8aeb77baf97a019ae156553a2f938c9d7" }
+    },
+    "parameters": {
+      "ruleSets": [
+        {
+          "id": "https://subdata-wg.example/rulesets/cdisc-sdtmig-3.4-conformance-2026-11.json",
+          "digest": { "algorithm": "sha-256", "value": "9518e4cdb1c45c8378cef3f4ae2e879a452ed0cbf2061ec8b97ad3bae83ad4ec" }
+        },
+        {
+          "id": "https://subdata-wg.example/rulesets/fda-business-rules-1.5-sdtm-2026-11.json",
+          "digest": { "algorithm": "sha-256", "value": "cc4d878dd469d2f400f94e530ee0b5b01b45f85d30e8fdb2b0482d4748e480df" }
+        }
+      ],
+      "terminology": {
+        "id": "https://subdata-wg.example/terminology/cdisc-ct-sdtm-2026-q3.json",
+        "digest": { "algorithm": "sha-256", "value": "bc8ff968d0f57a15afbf965b9f4540e75e63a72b4e97ee2668467dca36dcc49c" }
+      },
+      "minimumSeverity": "error"
+    },
+    "executionStatus": "completed",
+    "value": { "type": "integer", "value": "0", "unit": "http://qudt.org/vocab/unit/NUM" },
+    "details": { "rulesEvaluated": "684", "rulesViolated": "0", "violations": "0" },
+    "evidence": ["results"],
+    "limitations": []
+  }
+]
 ```
 
 The credential around RA2 has id `https://conformiq.example/reports/2026-11-1288`, `validFrom` 2026-11-19T10:00:00Z and status position 5022 in the same list.
@@ -981,97 +610,42 @@ On 20 November the agent evaluates the same snapshot again. The new request diff
 
 ### Decision 2: FIT
 
+The new request is [`requests/aur-301-2026-11-20.json`](../examples/clinical-trial-submission/requests/aur-301-2026-11-20.json). The result, the `conformance` requirement and the status checks of RA and RA2, from the complete [`expected-decisions/aur-301-2026-11-20.json`](../examples/clinical-trial-submission/expected-decisions/aur-301-2026-11-20.json):
+
 ```json
-{
-  "specVersion": "0.3-draft",
-  "type": "FitnessDecision",
-  "id": "https://aurelia-pharma.example/regops/decisions/aur-301-2026-11-20",
-  "request": {
-    "id": "https://aurelia-pharma.example/regops/evaluations/aur-301-2026-11-20.json",
-    "digest": { "algorithm": "sha-256", "value": "ae107e1ffb79d7f1f82569b107fe81f40ffd50603fe016e305692cd509101cb3" }
+"result": "FIT",
+"requirementResults": [
+  {
+    "id": "conformance",
+    "outcome": "PASS",
+    "reasons": ["PREDICATE_SATISFIED"],
+    "acceptedTrace": [
+      { "report": "https://conformiq.example/reports/2026-11-1288", "assertion": "conformance", "predicate": "PASS" },
+      { "report": "https://corecheck.example/reports/aur-301-2026-11-10", "assertion": "conformance", "predicate": "PASS" }
+    ],
+    "excludedTrace": [{ "report": "https://conformiq.example/reports/2026-11-0917", "reasons": ["REVOKED"] }]
+  }
+],
+"statusChecks": [
+  {
+    "report": "https://conformiq.example/reports/2026-11-0917",
+    "status": "revoked",
+    "observedAt": "2026-11-20T08:59:37Z",
+    "statusList": {
+      "id": "https://conformiq.example/status/2026-11",
+      "digest": { "algorithm": "sha-256", "value": "9f7ac74c7748c1d5f54fe56fff5c910a99824a103529d6ef83ff32ad6f0f5137" }
+    }
   },
-  "evaluator": { "id": "https://aurelia-pharma.example/regops/agent/off-evaluator", "version": "2.1.0" },
-  "decidedAt": "2026-11-20T09:00:19Z",
-  "evaluationStatus": "completed",
-  "result": "FIT",
-  "requirementResults": [
-    {
-      "id": "trc-content",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://conformiq.example/reports/2026-11-1288", "assertion": "trc", "predicate": "PASS" }],
-      "excludedTrace": [{ "report": "https://conformiq.example/reports/2026-11-0917", "reasons": ["REVOKED"] }]
-    },
-    {
-      "id": "define-xml",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://conformiq.example/reports/2026-11-1288", "assertion": "define", "predicate": "PASS" }],
-      "excludedTrace": [{ "report": "https://conformiq.example/reports/2026-11-0917", "reasons": ["REVOKED"] }]
-    },
-    {
-      "id": "conformance",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [
-        { "report": "https://conformiq.example/reports/2026-11-1288", "assertion": "conformance", "predicate": "PASS" },
-        { "report": "https://corecheck.example/reports/aur-301-2026-11-10", "assertion": "conformance", "predicate": "PASS" }
-      ],
-      "excludedTrace": [{ "report": "https://conformiq.example/reports/2026-11-0917", "reasons": ["REVOKED"] }]
-    },
-    {
-      "id": "source-accuracy",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://clinaudit.example/reports/aur-301-2026-11", "assertion": "errorRate", "predicate": "PASS" }],
-      "excludedTrace": []
-    },
-    {
-      "id": "database-lock",
-      "outcome": "PASS",
-      "reasons": ["PREDICATE_SATISFIED"],
-      "acceptedTrace": [{ "report": "https://aurelia-pharma.example/data-management/reports/aur-301-lock", "assertion": "lock", "predicate": "PASS" }],
-      "excludedTrace": []
+  {
+    "report": "https://conformiq.example/reports/2026-11-1288",
+    "status": "clear",
+    "observedAt": "2026-11-20T08:59:37Z",
+    "statusList": {
+      "id": "https://conformiq.example/status/2026-11",
+      "digest": { "algorithm": "sha-256", "value": "9f7ac74c7748c1d5f54fe56fff5c910a99824a103529d6ef83ff32ad6f0f5137" }
     }
-  ],
-  "errors": [],
-  "limitations": [
-    "Submitted-only evidence set; no discovery was performed by the evaluator.",
-    "source-accuracy rests on a sampled audit; the evaluator does not reassess the sampling plan or the estimate."
-  ],
-  "statusChecks": [
-    {
-      "report": "https://conformiq.example/reports/2026-11-0917",
-      "status": "revoked",
-      "observedAt": "2026-11-20T08:59:37Z",
-      "statusList": { "id": "https://conformiq.example/status/2026-11", "digest": { "algorithm": "sha-256", "value": "9f7ac74c7748c1d5f54fe56fff5c910a99824a103529d6ef83ff32ad6f0f5137" } }
-    },
-    {
-      "report": "https://conformiq.example/reports/2026-11-1288",
-      "status": "clear",
-      "observedAt": "2026-11-20T08:59:37Z",
-      "statusList": { "id": "https://conformiq.example/status/2026-11", "digest": { "algorithm": "sha-256", "value": "9f7ac74c7748c1d5f54fe56fff5c910a99824a103529d6ef83ff32ad6f0f5137" } }
-    },
-    {
-      "report": "https://corecheck.example/reports/aur-301-2026-11-10",
-      "status": "clear",
-      "observedAt": "2026-11-20T08:59:38Z",
-      "statusList": { "id": "https://corecheck.example/status/1", "digest": { "algorithm": "sha-256", "value": "4f256b214622dc6ae174716a2cb755be911e45f283df1a622e2f45e39adcd315" } }
-    },
-    {
-      "report": "https://clinaudit.example/reports/aur-301-2026-11",
-      "status": "clear",
-      "observedAt": "2026-11-20T08:59:38Z",
-      "statusList": { "id": "https://clinaudit.example/status/2026", "digest": { "algorithm": "sha-256", "value": "a880f4ba28eefbcb580f424b1db284d89277d9ed355025ce5c315dd25a446fac" } }
-    },
-    {
-      "report": "https://aurelia-pharma.example/data-management/reports/aur-301-lock",
-      "status": "clear",
-      "observedAt": "2026-11-20T08:59:39Z",
-      "statusList": { "id": "https://aurelia-pharma.example/data-management/status/1", "digest": { "algorithm": "sha-256", "value": "916299883ab1f91836437357106bba4b2c5665f28895533ce4921e5bf9f54c24" } }
-    }
-  ]
-}
+  }
+]
 ```
 
 Points to note:
