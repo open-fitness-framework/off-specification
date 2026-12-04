@@ -440,7 +440,7 @@ All records in a report share its subject, scope, coverage and assessment; mater
 
 Automatic and semi-automatic assessments MUST name at least one tool and version. A successful-use claim is defined by its criterion, not a special mode value. The method and definition parameters MUST capture settings essential to interpretation; `configuration` records the concrete settings for provenance but does not replace them.
 
-`issuedAt` is report issuance, distinct from assessment time and credential validity. For admission, `startedAt` (when present) MUST NOT exceed `endedAt`, `endedAt` MUST NOT exceed `issuedAt`, and `issuedAt` MUST NOT exceed `evaluatedAt`. Issuer timestamps do not imply a trusted timestamp service.
+`issuedAt` is report issuance, distinct from assessment time and credential validity. In a report body, `startedAt` (when present) MUST NOT exceed `endedAt`, and `endedAt` MUST NOT exceed `issuedAt`; a body that violates this order is invalid ([Section 4.1](#41-json-representation)). For admission, `issuedAt` MUST NOT exceed `evaluatedAt`. Issuer timestamps do not imply a trusted timestamp service.
 
 ### 6.3 EARL assertions and DQV measurements
 
